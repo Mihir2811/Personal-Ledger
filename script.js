@@ -1,0 +1,884 @@
+/* =============================================
+   PERSONAL LEDGER — script.js
+   ============================================= */
+
+'use strict';
+
+// ─── CONSTANTS ───────────────────────────────
+const DB_KEY = 'personal_ledger_v1';
+
+const CATEGORIES = [
+  { id: 'food',        label: 'Food & Dining',      color: '#f59e0b', bg: '#fffbeb', icon: 'food' },
+  { id: 'groceries',   label: 'Groceries',           color: '#10b981', bg: '#ecfdf5', icon: 'groceries' },
+  { id: 'transport',   label: 'Transport',            color: '#3b82f6', bg: '#eff6ff', icon: 'transport' },
+  { id: 'health',      label: 'Health & Medical',    color: '#ef4444', bg: '#fef2f2', icon: 'health' },
+  { id: 'household',   label: 'Household',            color: '#8b5cf6', bg: '#f5f3ff', icon: 'household' },
+  { id: 'clothing',    label: 'Clothing',             color: '#f43f5e', bg: '#fff1f2', icon: 'clothing' },
+  { id: 'education',   label: 'Education',            color: '#14b8a6', bg: '#f0fdfa', icon: 'education' },
+  { id: 'entertainment',label: 'Entertainment',      color: '#f97316', bg: '#fff7ed', icon: 'entertainment' },
+  { id: 'utilities',   label: 'Utilities & Bills',   color: '#6366f1', bg: '#eef2ff', icon: 'utilities' },
+  { id: 'personal',    label: 'Personal Care',        color: '#ec4899', bg: '#fdf2f8', icon: 'personal' },
+  { id: 'savings',     label: 'Savings & Investment', color: '#0ea5e9', bg: '#f0f9ff', icon: 'savings' },
+  { id: 'misc',        label: 'Miscellaneous',        color: '#94a3b8', bg: '#f1f5f9', icon: 'misc' },
+];
+
+const CAT_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+// SVG icons for categories
+function catIcon(iconId) {
+  const icons = {
+    food:          `<path stroke-linecap="round" stroke-linejoin="round" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>`,
+    groceries:     `<path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>`,
+    transport:     `<path stroke-linecap="round" stroke-linejoin="round" d="M12 2C8 2 5 5 5 9v7l2 2h10l2-2V9c0-4-3-7-7-7zm-3 14H7v-2h2v2zm8 0h-2v-2h2v2zM5 11h14"/>`,
+    health:        `<path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>`,
+    household:     `<path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1V10"/>`,
+    clothing:      `<path stroke-linecap="round" stroke-linejoin="round" d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.57a1 1 0 00.99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.57a2 2 0 00-1.34-2.23z"/>`,
+    education:     `<path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>`,
+    entertainment: `<path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/>`,
+    utilities:     `<path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>`,
+    personal:      `<path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>`,
+    savings:       `<path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>`,
+    misc:          `<path stroke-linecap="round" stroke-linejoin="round" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z"/>`,
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${icons[iconId] || icons.misc}</svg>`;
+}
+
+// General SVG icons
+const ICONS = {
+  plus:     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  edit:     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+  trash:    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>`,
+  search:   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+  download: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+  upload:   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`,
+  close:    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  ledger:   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>`,
+  chart:    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
+  settings: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>`,
+  sun:      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
+  moon:     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>`,
+  system:   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
+  wallet:   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V8H6a2 2 0 01-2-2c0-1.1.9-2 2-2h12v4"/><path d="M4 6v12a2 2 0 002 2h14v-4"/><circle cx="17" cy="12" r="1"/></svg>`,
+  trending: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>`,
+  calendar: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+  count:    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>`,
+  avg:      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 4-4"/></svg>`,
+};
+
+// ─── DATA LAYER ───────────────────────────────
+let DB = { expenses: [], settings: { theme: 'light' } };
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (raw) DB = JSON.parse(raw);
+  } catch (e) {}
+  return DB;
+}
+function saveDB() {
+  try { localStorage.setItem(DB_KEY, JSON.stringify(DB)); } catch (e) {}
+}
+
+// ─── STATE ────────────────────────────────────
+let currentPage = 'dashboard';
+let currentFilter = 'month';
+let customFrom = '', customTo = '';
+let expSearchQ = '';
+let expCatFilter = 'all';
+let editingId = null;
+let activeCharts = {};
+
+// ─── INIT ─────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  loadDB();
+  applyTheme(DB.settings.theme || 'light');
+  renderAll();
+  bindGlobal();
+});
+
+function renderAll() {
+  renderDashboard();
+  renderExpenses();
+  renderSettings();
+}
+
+function bindGlobal() {
+  // Close modal on overlay click
+  document.getElementById('modalOverlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('modalOverlay')) closeModal();
+  });
+  // Sales qty/price auto-calc in form
+  document.getElementById('modalOverlay').addEventListener('input', e => {
+    if (e.target.id === 'fPrice' || e.target.id === 'fQty') updateFormTotal();
+  });
+}
+
+// ─── NAVIGATION ───────────────────────────────
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-item, .s-item').forEach(n => {
+    const match = n.dataset.page === page;
+    n.classList.toggle('active', match);
+  });
+  currentPage = page;
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'expenses') renderExpenses();
+  if (page === 'settings') renderSettings();
+  window.scrollTo(0, 0);
+}
+
+// ─── THEME ────────────────────────────────────
+function applyTheme(theme) {
+  DB.settings.theme = theme;
+  if (theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  // Update theme selector UI
+  document.querySelectorAll('.theme-option').forEach(el => {
+    el.classList.toggle('active', el.dataset.theme === theme);
+  });
+  // Redraw charts
+  setTimeout(() => {
+    if (currentPage === 'dashboard') renderDashboardCharts();
+  }, 50);
+}
+function setTheme(theme) {
+  applyTheme(theme);
+  saveDB();
+  toast('Theme updated');
+}
+
+// ─── DATE FILTER HELPERS ──────────────────────
+function getDateRange(filter) {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  switch (filter) {
+    case 'today':
+      return [today, new Date(today.getTime() + 86400000)];
+    case 'yesterday': {
+      const y = new Date(today); y.setDate(y.getDate() - 1);
+      return [y, today];
+    }
+    case '7days': {
+      const d = new Date(today); d.setDate(d.getDate() - 6);
+      return [d, new Date(today.getTime() + 86400000)];
+    }
+    case 'month':
+      return [new Date(now.getFullYear(), now.getMonth(), 1), new Date(today.getTime() + 86400000)];
+    case 'lastmonth':
+      return [new Date(now.getFullYear(), now.getMonth() - 1, 1), new Date(now.getFullYear(), now.getMonth(), 1)];
+    case 'quarter': {
+      const q = Math.floor(now.getMonth() / 3);
+      return [new Date(now.getFullYear(), q * 3, 1), new Date(today.getTime() + 86400000)];
+    }
+    case 'year':
+      return [new Date(now.getFullYear(), 0, 1), new Date(today.getTime() + 86400000)];
+    case 'custom':
+      if (customFrom && customTo) {
+        return [new Date(customFrom), new Date(new Date(customTo).getTime() + 86400000)];
+      }
+      return [new Date(2000, 0, 1), new Date()];
+    default:
+      return [new Date(2000, 0, 1), new Date()];
+  }
+}
+
+function filterExpensesByDate(expenses, filter) {
+  const [from, to] = getDateRange(filter);
+  return expenses.filter(e => {
+    const d = new Date(e.date + 'T00:00:00');
+    return d >= from && d < to;
+  });
+}
+
+// ─── DASHBOARD ────────────────────────────────
+function renderDashboard() {
+  renderDashboardSummary();
+  renderQuickActions();
+  renderDashboardCharts();
+  renderTopSpending();
+  renderRecentActivity();
+}
+
+function renderDashboardSummary() {
+  const [from, to] = getDateRange(currentFilter);
+  const filtered = filterExpensesByDate(DB.expenses, currentFilter);
+  const total = filtered.reduce((a, e) => a + e.price * e.quantity, 0);
+  const count = filtered.length;
+  const avg = count ? total / count : 0;
+  const today = filterExpensesByDate(DB.expenses, 'today').reduce((a, e) => a + e.price * e.quantity, 0);
+  const thisMonth = filterExpensesByDate(DB.expenses, 'month').reduce((a, e) => a + e.price * e.quantity, 0);
+
+  // Top category
+  const catTotals = {};
+  filtered.forEach(e => { catTotals[e.category] = (catTotals[e.category] || 0) + e.price * e.quantity; });
+  const topCat = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
+  const topCatLabel = topCat ? (CAT_MAP[topCat[0]]?.label || topCat[0]) : '—';
+
+  const filterLabels = { today: 'Today', yesterday: 'Yesterday', '7days': 'Last 7 days', month: 'This month', lastmonth: 'Last month', quarter: 'This quarter', year: 'This year', custom: 'Custom range', all: 'All time' };
+
+  document.getElementById('dashSummary').innerHTML = `
+    <div class="summary-card" style="--card-accent:#2563eb;--card-icon-bg:#eff6ff;--card-icon-color:#2563eb">
+      <div class="sc-icon">${ICONS.wallet}</div>
+      <div class="sc-label">Total Spent</div>
+      <div class="sc-value">${fmtRupee(total)}</div>
+      <div class="sc-sub">${filterLabels[currentFilter] || ''}</div>
+    </div>
+    <div class="summary-card" style="--card-accent:#10b981;--card-icon-bg:#ecfdf5;--card-icon-color:#10b981">
+      <div class="sc-icon">${ICONS.count}</div>
+      <div class="sc-label">Entries</div>
+      <div class="sc-value">${count}</div>
+      <div class="sc-sub">Expense records</div>
+    </div>
+    <div class="summary-card" style="--card-accent:#f59e0b;--card-icon-bg:#fffbeb;--card-icon-color:#f59e0b">
+      <div class="sc-icon">${ICONS.avg}</div>
+      <div class="sc-label">Avg. per Entry</div>
+      <div class="sc-value">${fmtRupee(avg)}</div>
+      <div class="sc-sub">Per transaction</div>
+    </div>
+    <div class="summary-card" style="--card-accent:#ef4444;--card-icon-bg:#fef2f2;--card-icon-color:#ef4444">
+      <div class="sc-icon">${ICONS.calendar}</div>
+      <div class="sc-label">Today</div>
+      <div class="sc-value">${fmtRupee(today)}</div>
+      <div class="sc-sub">Spent today</div>
+    </div>
+    <div class="summary-card" style="--card-accent:#8b5cf6;--card-icon-bg:#f5f3ff;--card-icon-color:#8b5cf6">
+      <div class="sc-icon">${ICONS.trending}</div>
+      <div class="sc-label">Top Category</div>
+      <div class="sc-value" style="font-size:var(--text-lg)">${topCatLabel}</div>
+      <div class="sc-sub">Most spending</div>
+    </div>
+  `;
+}
+
+function renderQuickActions() {
+  document.getElementById('quickActions').innerHTML = `
+    <button class="qa-card" onclick="openAddExpense()">
+      <div class="qa-icon" style="background:#eff6ff"><svg style="width:22px;height:22px;color:#2563eb" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+      <span class="qa-label">Add Expense</span>
+    </button>
+    <button class="qa-card" onclick="showPage('expenses')">
+      <div class="qa-icon" style="background:#ecfdf5"><svg style="width:22px;height:22px;color:#10b981" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+      <span class="qa-label">View All Entries</span>
+    </button>
+    <button class="qa-card" onclick="downloadLedger()">
+      <div class="qa-icon" style="background:#fffbeb"><svg style="width:22px;height:22px;color:#f59e0b" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+      <span class="qa-label">Download Ledger</span>
+    </button>
+    <button class="qa-card" onclick="showPage('settings')">
+      <div class="qa-icon" style="background:#f5f3ff"><svg style="width:22px;height:22px;color:#8b5cf6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></div>
+      <span class="qa-label">Settings</span>
+    </button>
+  `;
+}
+
+function renderDashboardCharts() {
+  const filtered = filterExpensesByDate(DB.expenses, currentFilter);
+
+  // 1. Spending over time (line chart)
+  destroyChart('chartTimeline');
+  const timeData = buildTimelineData(filtered, currentFilter);
+  const ctx1 = document.getElementById('chartTimeline');
+  if (ctx1) {
+    activeCharts['chartTimeline'] = new Chart(ctx1, {
+      type: 'line',
+      data: {
+        labels: timeData.labels,
+        datasets: [{
+          label: 'Spending',
+          data: timeData.values,
+          borderColor: '#2563eb',
+          backgroundColor: 'rgba(37,99,235,0.08)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 4,
+          pointBackgroundColor: '#2563eb',
+        }]
+      },
+      options: chartOpts({ yPrefix: '₹', yCallback: v => '₹' + fmtNum(v) })
+    });
+  }
+
+  // 2. Category breakdown (doughnut)
+  destroyChart('chartCategory');
+  const catData = buildCategoryData(filtered);
+  const ctx2 = document.getElementById('chartCategory');
+  if (ctx2) {
+    activeCharts['chartCategory'] = new Chart(ctx2, {
+      type: 'doughnut',
+      data: {
+        labels: catData.labels,
+        datasets: [{ data: catData.values, backgroundColor: catData.colors, borderWidth: 2, borderColor: getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || '#fff' }]
+      },
+      options: {
+        responsive: true,
+        cutout: '62%',
+        plugins: { legend: { position: 'bottom', labels: { font: { size: 13, family: 'DM Sans' }, padding: 12, usePointStyle: true, pointStyleWidth: 8 } } }
+      }
+    });
+  }
+
+  // 3. Category bar chart
+  destroyChart('chartCategoryBar');
+  const ctx3 = document.getElementById('chartCategoryBar');
+  if (ctx3 && catData.labels.length) {
+    activeCharts['chartCategoryBar'] = new Chart(ctx3, {
+      type: 'bar',
+      data: {
+        labels: catData.labels,
+        datasets: [{ label: 'Amount', data: catData.values, backgroundColor: catData.colors, borderRadius: 6, borderSkipped: false }]
+      },
+      options: chartOpts({ yCallback: v => '₹' + fmtNum(v), horizontal: false, showLegend: false })
+    });
+  }
+
+  // 4. Category spend breakdown list
+  renderCategoryBreakdown(filtered, catData);
+}
+
+function buildTimelineData(expenses, filter) {
+  if (!expenses.length) return { labels: [], values: [] };
+
+  const [from, to] = getDateRange(filter);
+  const diffDays = Math.ceil((to - from) / 86400000);
+  const useMonths = diffDays > 90;
+
+  if (useMonths) {
+    // group by month
+    const map = {};
+    expenses.forEach(e => {
+      const d = new Date(e.date + 'T00:00:00');
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      map[key] = (map[key] || 0) + e.price * e.quantity;
+    });
+    const sorted = Object.keys(map).sort();
+    return {
+      labels: sorted.map(k => { const [y, m] = k.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString('en-IN', { month: 'short', year: '2-digit' }); }),
+      values: sorted.map(k => map[k])
+    };
+  }
+
+  // group by day
+  const map = {};
+  for (let i = 0; i < diffDays; i++) {
+    const d = new Date(from.getTime() + i * 86400000);
+    const key = d.toISOString().slice(0, 10);
+    map[key] = 0;
+  }
+  expenses.forEach(e => { if (map[e.date] !== undefined) map[e.date] += e.price * e.quantity; });
+  const sorted = Object.keys(map).sort();
+  return {
+    labels: sorted.map(k => { const d = new Date(k + 'T00:00:00'); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); }),
+    values: sorted.map(k => map[k])
+  };
+}
+
+function buildCategoryData(expenses) {
+  const map = {};
+  expenses.forEach(e => { map[e.category] = (map[e.category] || 0) + e.price * e.quantity; });
+  const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]);
+  return {
+    labels: sorted.map(([id]) => CAT_MAP[id]?.label || id),
+    values: sorted.map(([, v]) => v),
+    colors: sorted.map(([id]) => CAT_MAP[id]?.color || '#94a3b8'),
+    ids: sorted.map(([id]) => id)
+  };
+}
+
+function renderCategoryBreakdown(expenses, catData) {
+  const container = document.getElementById('catBreakdown');
+  if (!container) return;
+  const total = catData.values.reduce((a, v) => a + v, 0);
+  if (!catData.labels.length) {
+    container.innerHTML = '<p style="color:var(--text3);font-size:var(--text-sm)">No data for this period</p>';
+    return;
+  }
+  container.innerHTML = catData.labels.map((label, i) => {
+    const pct = total ? Math.round(catData.values[i] / total * 100) : 0;
+    return `
+      <div class="breakdown-item">
+        <div style="width:10px;height:10px;border-radius:3px;background:${catData.colors[i]};flex-shrink:0"></div>
+        <div class="breakdown-bar-wrap">
+          <div class="breakdown-label">
+            <span>${label}</span>
+            <span style="color:var(--text2)">${fmtRupee(catData.values[i])}</span>
+          </div>
+          <div class="breakdown-bar"><div class="breakdown-bar-fill" style="width:${pct}%;background:${catData.colors[i]}"></div></div>
+        </div>
+        <div class="breakdown-pct">${pct}%</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderTopSpending() {
+  const filtered = filterExpensesByDate(DB.expenses, currentFilter);
+  const sorted = [...filtered].sort((a, b) => (b.price * b.quantity) - (a.price * a.quantity)).slice(0, 5);
+  const container = document.getElementById('topSpending');
+  if (!container) return;
+  if (!sorted.length) {
+    container.innerHTML = '<p style="color:var(--text3);font-size:var(--text-sm)">No entries yet</p>';
+    return;
+  }
+  container.innerHTML = sorted.map((e, i) => {
+    const cat = CAT_MAP[e.category] || CAT_MAP.misc;
+    return `
+      <div class="ts-item">
+        <div class="ts-rank">${i + 1}</div>
+        <div style="flex:1;min-width:0">
+          <div class="ts-name">${esc(e.name)}</div>
+          <div class="ts-cat" style="color:${cat.color}">${cat.label}</div>
+        </div>
+        <div class="ts-amt">${fmtRupee(e.price * e.quantity)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderRecentActivity() {
+  const sorted = [...DB.expenses].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+  const container = document.getElementById('recentActivity');
+  if (!container) return;
+  if (!sorted.length) {
+    container.innerHTML = '<p style="color:var(--text3);font-size:var(--text-sm)">No entries yet. Add your first expense.</p>';
+    return;
+  }
+  container.innerHTML = sorted.map(e => {
+    const cat = CAT_MAP[e.category] || CAT_MAP.misc;
+    return `
+      <div class="expense-item" style="padding:12px 16px">
+        <div class="ei-cat-dot" style="background:${cat.bg};color:${cat.color};width:38px;height:38px">${catIcon(cat.icon)}</div>
+        <div class="ei-body">
+          <div class="ei-top">
+            <span class="ei-name">${esc(e.name)}</span>
+            <span class="ei-amount">${fmtRupee(e.price * e.quantity)}</span>
+          </div>
+          <div class="ei-meta">
+            <span class="ei-cat-badge" style="background:${cat.bg};color:${cat.color}">${cat.label}</span>
+            <span class="ei-qty" style="color:var(--text3)">${fmtDateShort(e.date)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function destroyChart(id) {
+  if (activeCharts[id]) { try { activeCharts[id].destroy(); } catch (e) {} delete activeCharts[id]; }
+}
+
+function chartOpts({ yCallback, showLegend = false }) {
+  const isDark = document.documentElement.hasAttribute('data-theme');
+  const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+  const tickColor = isDark ? '#64748b' : '#94a3b8';
+  return {
+    responsive: true,
+    plugins: {
+      legend: { display: showLegend, labels: { font: { size: 12, family: 'DM Sans' } } },
+      tooltip: { callbacks: { label: ctx => (yCallback ? yCallback(ctx.parsed.y ?? ctx.parsed) : ctx.parsed.y) } }
+    },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11, family: 'DM Sans' } } },
+      y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11, family: 'DM Sans' }, callback: yCallback || (v => v) } }
+    }
+  };
+}
+
+// Dashboard filter
+function setDashFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('#dashFilters .filter-chip').forEach(c => c.classList.toggle('active', c.dataset.filter === f));
+  const cdr = document.getElementById('dashCustomDate');
+  if (cdr) cdr.style.display = f === 'custom' ? 'flex' : 'none';
+  if (f !== 'custom') {
+    renderDashboard();
+  }
+}
+function applyDashCustomDate() {
+  customFrom = document.getElementById('dashFrom').value;
+  customTo = document.getElementById('dashTo').value;
+  if (customFrom && customTo) renderDashboard();
+}
+
+// ─── EXPENSES PAGE ────────────────────────────
+function renderExpenses() {
+  let items = [...DB.expenses];
+  // Filter by date
+  items = filterExpensesByDate(items, currentFilter);
+  // Filter by category
+  if (expCatFilter !== 'all') items = items.filter(e => e.category === expCatFilter);
+  // Filter by search
+  if (expSearchQ) {
+    const q = expSearchQ.toLowerCase();
+    items = items.filter(e => e.name.toLowerCase().includes(q) || (e.description || '').toLowerCase().includes(q));
+  }
+  // Sort by date desc
+  items.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  const container = document.getElementById('expenseList');
+  if (!items.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <h3>No expenses found</h3>
+        <p>${expSearchQ || expCatFilter !== 'all' ? 'Try clearing your filters.' : 'Tap "Add Expense" to record your first entry.'}</p>
+      </div>`;
+    return;
+  }
+
+  // Group by date
+  const groups = {};
+  items.forEach(e => { (groups[e.date] = groups[e.date] || []).push(e); });
+  const sortedDates = Object.keys(groups).sort((a, b) => new Date(b) - new Date(a));
+
+  container.innerHTML = sortedDates.map(date => {
+    const dayItems = groups[date];
+    const dayTotal = dayItems.reduce((a, e) => a + e.price * e.quantity, 0);
+    return `
+      <div class="ledger-date-divider">
+        <div class="ldd-line"></div>
+        <div class="ldd-date">${fmtDateFull(date)}</div>
+        <div class="ldd-line"></div>
+        <div class="ldd-total">${fmtRupee(dayTotal)}</div>
+      </div>
+      ${dayItems.map(e => renderExpenseItem(e)).join('')}
+    `;
+  }).join('');
+}
+
+function renderExpenseItem(e) {
+  const cat = CAT_MAP[e.category] || CAT_MAP.misc;
+  return `
+    <div class="expense-item" id="ei-${e.id}">
+      <div class="ei-cat-dot" style="background:${cat.bg};color:${cat.color}">${catIcon(cat.icon)}</div>
+      <div class="ei-body">
+        <div class="ei-top">
+          <span class="ei-name">${esc(e.name)}</span>
+          <span class="ei-amount">${fmtRupee(e.price * e.quantity)}</span>
+        </div>
+        <div class="ei-meta">
+          <span class="ei-cat-badge" style="background:${cat.bg};color:${cat.color}">${cat.label}</span>
+          ${e.quantity > 1 ? `<span class="ei-qty">${e.quantity} × ${fmtRupee(e.price)}</span>` : ''}
+        </div>
+        ${e.description ? `<div class="ei-desc">${esc(e.description)}</div>` : ''}
+        <div class="ei-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openEditExpense('${e.id}')" title="Edit">
+            <svg xmlns="http://www.w3.org/2000/svg" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Edit
+          </button>
+          <button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="confirmDelete('${e.id}')" title="Delete">
+            <svg xmlns="http://www.w3.org/2000/svg" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Expense filter
+function setExpFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('#expFilters .filter-chip').forEach(c => c.classList.toggle('active', c.dataset.filter === f));
+  const cdr = document.getElementById('expCustomDate');
+  if (cdr) cdr.style.display = f === 'custom' ? 'flex' : 'none';
+  if (f !== 'custom') renderExpenses();
+}
+function applyExpCustomDate() {
+  customFrom = document.getElementById('expFrom').value;
+  customTo = document.getElementById('expTo').value;
+  if (customFrom && customTo) renderExpenses();
+}
+function setExpCat(cat) {
+  expCatFilter = cat;
+  document.querySelectorAll('#expCatChips .cat-chip-btn').forEach(c => c.classList.toggle('active', c.dataset.cat === cat));
+  renderExpenses();
+}
+function onExpSearch(q) {
+  expSearchQ = q;
+  renderExpenses();
+}
+
+// ─── ADD / EDIT EXPENSE MODAL ─────────────────
+function openAddExpense() {
+  editingId = null;
+  const today = new Date().toISOString().slice(0, 10);
+  showExpenseModal({ name: '', description: '', category: 'misc', price: '', quantity: 1, date: today });
+}
+
+function openEditExpense(id) {
+  editingId = id;
+  const e = DB.expenses.find(x => x.id === id);
+  if (!e) return;
+  showExpenseModal(e);
+}
+
+function showExpenseModal(e) {
+  const catOptions = CATEGORIES.map(c =>
+    `<option value="${c.id}" ${e.category === c.id ? 'selected' : ''}>${c.label}</option>`
+  ).join('');
+  const html = `
+    <div class="modal-header">
+      <h2>${editingId ? 'Edit Expense' : 'Add Expense'}</h2>
+      <button class="modal-close" onclick="closeModal()">${ICONS.close}</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Item Name <span>*</span></label>
+      <input id="fName" class="form-control" type="text" placeholder="e.g. Milk, Bus ticket, Medicine" value="${esc(e.name)}" autocomplete="off"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea id="fDesc" class="form-control" placeholder="Optional note or detail">${esc(e.description || '')}</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <select id="fCat" class="form-control">${catOptions}</select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Price (₹) <span>*</span></label>
+        <input id="fPrice" class="form-control" type="number" min="0" step="0.01" placeholder="0.00" value="${e.price || ''}"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Quantity <span>*</span></label>
+        <input id="fQty" class="form-control" type="number" min="1" step="1" value="${e.quantity || 1}"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Total</label>
+      <div id="fTotal" style="font-size:var(--text-2xl);font-weight:700;color:var(--accent);padding:8px 0">₹0.00</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Date of Purchase <span>*</span></label>
+      <input id="fDate" class="form-control" type="date" value="${e.date || new Date().toISOString().slice(0, 10)}" max="${new Date().toISOString().slice(0, 10)}"/>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:4px">
+      <button class="btn btn-secondary btn-block" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary btn-block" onclick="saveExpense()">
+        ${ICONS.count} ${editingId ? 'Save Changes' : 'Add Expense'}
+      </button>
+    </div>
+  `;
+  openModal(html);
+  updateFormTotal();
+}
+
+function updateFormTotal() {
+  const p = parseFloat(document.getElementById('fPrice')?.value) || 0;
+  const q = parseInt(document.getElementById('fQty')?.value) || 1;
+  const el = document.getElementById('fTotal');
+  if (el) el.textContent = fmtRupee(p * q);
+}
+
+function saveExpense() {
+  const name = document.getElementById('fName').value.trim();
+  const description = document.getElementById('fDesc').value.trim();
+  const category = document.getElementById('fCat').value;
+  const price = parseFloat(document.getElementById('fPrice').value);
+  const quantity = parseInt(document.getElementById('fQty').value) || 1;
+  const date = document.getElementById('fDate').value;
+
+  if (!name) { toast('Enter an item name'); return; }
+  if (!price || price <= 0) { toast('Enter a valid price'); return; }
+  if (!date) { toast('Select a date'); return; }
+
+  if (editingId) {
+    const idx = DB.expenses.findIndex(x => x.id === editingId);
+    if (idx >= 0) DB.expenses[idx] = { ...DB.expenses[idx], name, description, category, price, quantity, date };
+    toast('Expense updated');
+  } else {
+    DB.expenses.push({ id: genId(), name, description, category, price, quantity, date });
+    toast('Expense added');
+  }
+  saveDB();
+  closeModal();
+  renderExpenses();
+  if (currentPage === 'dashboard') renderDashboard();
+}
+
+// ─── DELETE ───────────────────────────────────
+function confirmDelete(id) {
+  const e = DB.expenses.find(x => x.id === id);
+  if (!e) return;
+  const html = `
+    <div class="confirm-dialog">
+      <h3>Delete Entry?</h3>
+      <p>Remove <strong>${esc(e.name)}</strong> from your ledger? This cannot be undone.</p>
+      <div class="confirm-btns">
+        <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-danger" onclick="deleteExpense('${id}')">Delete</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalOverlay').style.display = 'flex';
+  document.getElementById('modalContent').style.cssText = 'background:none;padding:0;display:flex;justify-content:center;align-items:center;width:100%;max-height:100vh;';
+}
+
+function deleteExpense(id) {
+  DB.expenses = DB.expenses.filter(e => e.id !== id);
+  saveDB();
+  closeModal();
+  renderExpenses();
+  if (currentPage === 'dashboard') renderDashboard();
+  toast('Entry deleted');
+}
+
+// ─── MODAL ────────────────────────────────────
+function openModal(html) {
+  const overlay = document.getElementById('modalOverlay');
+  const content = document.getElementById('modalContent');
+  content.style.cssText = '';
+  content.innerHTML = html;
+  overlay.style.display = 'flex';
+}
+function closeModal() {
+  document.getElementById('modalOverlay').style.display = 'none';
+  document.getElementById('modalContent').innerHTML = '';
+}
+
+// ─── SETTINGS ────────────────────────────────
+function renderSettings() {
+  const t = DB.settings.theme || 'light';
+  document.querySelectorAll('.theme-option').forEach(el => {
+    el.classList.toggle('active', el.dataset.theme === t);
+  });
+}
+
+// ─── BACKUP / RESTORE ─────────────────────────
+function downloadBackup() {
+  const json = JSON.stringify(DB, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  triggerDownload(blob, `personal-ledger-backup-${datestamp()}.json`);
+  toast('Backup downloaded');
+}
+
+function importBackup() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (!data.expenses) throw new Error('Invalid format');
+        DB = data;
+        saveDB();
+        applyTheme(DB.settings?.theme || 'light');
+        renderAll();
+        toast('Backup imported — ' + DB.expenses.length + ' entries loaded');
+      } catch (err) {
+        toast('Invalid backup file');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function downloadLedger() {
+  const sorted = [...DB.expenses].sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (!sorted.length) { toast('No entries to export'); return; }
+
+  const total = sorted.reduce((a, e) => a + e.price * e.quantity, 0);
+  const lines = [
+    'PERSONAL LEDGER',
+    '═'.repeat(60),
+    `Generated: ${new Date().toLocaleString('en-IN')}`,
+    `Total Entries: ${sorted.length}`,
+    `Total Amount: ${fmtRupee(total)}`,
+    '═'.repeat(60),
+    '',
+  ];
+
+  // Group by month
+  const byMonth = {};
+  sorted.forEach(e => {
+    const d = new Date(e.date + 'T00:00:00');
+    const key = d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    (byMonth[key] = byMonth[key] || []).push(e);
+  });
+
+  Object.entries(byMonth).forEach(([month, items]) => {
+    const monthTotal = items.reduce((a, e) => a + e.price * e.quantity, 0);
+    lines.push(`── ${month.toUpperCase()} ── Total: ${fmtRupee(monthTotal)}`);
+    lines.push('─'.repeat(60));
+    items.forEach(e => {
+      const cat = CAT_MAP[e.category]?.label || e.category;
+      lines.push(`  ${fmtDateFull(e.date).padEnd(20)} ${e.name.slice(0, 25).padEnd(26)} ${fmtRupee(e.price * e.quantity).padStart(10)}`);
+      if (e.quantity > 1) lines.push(`  ${''.padEnd(20)} Qty: ${e.quantity} × ${fmtRupee(e.price)}`);
+      lines.push(`  ${''.padEnd(20)} Category: ${cat}${e.description ? ' | ' + e.description.slice(0, 40) : ''}`);
+    });
+    lines.push('');
+  });
+
+  lines.push('═'.repeat(60));
+  lines.push(`GRAND TOTAL: ${fmtRupee(total)}`);
+  lines.push('═'.repeat(60));
+  lines.push('Personal Ledger — Your private expense record');
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  triggerDownload(blob, `personal-ledger-${datestamp()}.txt`);
+  toast('Ledger downloaded');
+}
+
+function clearAllData() {
+  const html = `
+    <div class="confirm-dialog">
+      <h3>Clear All Data?</h3>
+      <p>This will permanently delete all your expense entries. Download a backup first if needed.</p>
+      <div class="confirm-btns">
+        <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-danger" onclick="doClrData()">Delete Everything</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalOverlay').style.display = 'flex';
+  document.getElementById('modalContent').style.cssText = 'background:none;padding:0;display:flex;justify-content:center;align-items:center;width:100%;max-height:100vh;';
+}
+function doClrData() {
+  DB.expenses = [];
+  saveDB();
+  closeModal();
+  renderAll();
+  toast('All data cleared');
+}
+
+// ─── UTILS ────────────────────────────────────
+function genId() { return 'e' + Date.now() + Math.random().toString(36).slice(2, 7); }
+function esc(s) { return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtNum(n) { return (Math.round(n * 100) / 100).toLocaleString('en-IN'); }
+function fmtRupee(n) { return '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtDateShort(iso) {
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+function fmtDateFull(iso) {
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+function datestamp() { return new Date().toISOString().slice(0, 10); }
+function triggerDownload(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+// Toast
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
