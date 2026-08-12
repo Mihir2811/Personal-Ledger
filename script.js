@@ -849,6 +849,145 @@ function downloadLedger() {
   toast('Ledger downloaded');
 }
 
+// ─── EXCEL EXPORT ─────────────────────────────
+function exportExcel() {
+  if (typeof XLSX === 'undefined') { toast('Excel library failed to load — check your connection'); return; }
+  const sorted = [...DB.expenses].sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (!sorted.length) { toast('No entries to export'); return; }
+
+  const sym = currencySymbol();
+  const ACCENT = 'FF2563EB';
+  const HEADER_TEXT = 'FFFFFFFF';
+  const BAND = 'FFF1F5F9';
+  const BORDER_COLOR = 'FFCBD5E1';
+
+  const thinBorder = {
+    top: { style: 'thin', color: { rgb: BORDER_COLOR } },
+    bottom: { style: 'thin', color: { rgb: BORDER_COLOR } },
+    left: { style: 'thin', color: { rgb: BORDER_COLOR } },
+    right: { style: 'thin', color: { rgb: BORDER_COLOR } },
+  };
+  const headerStyle = {
+    font: { bold: true, color: { rgb: HEADER_TEXT }, sz: 12 },
+    fill: { fgColor: { rgb: ACCENT } },
+    alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+    border: thinBorder,
+  };
+  const moneyFmt = '#,##0.00';
+  const cellStyle = (align, bandRow) => ({
+    alignment: { horizontal: align, vertical: 'center' },
+    border: thinBorder,
+    fill: bandRow ? { fgColor: { rgb: BAND } } : undefined,
+  });
+  const totalRowStyle = (align) => ({
+    font: { bold: true },
+    alignment: { horizontal: align, vertical: 'center' },
+    border: thinBorder,
+    fill: { fgColor: { rgb: 'FFE2E8F0' } },
+  });
+
+  // ---- Sheet 1: Expenses ----
+  const headers = ['Date', 'Category', 'Item', 'Description', `Price (${sym})`, 'Qty', `Total (${sym})`];
+  const rows = sorted.map(e => [
+    e.date,
+    CAT_MAP[e.category]?.label || e.category,
+    e.name,
+    e.description || '',
+    e.price,
+    e.quantity,
+    +(e.price * e.quantity).toFixed(2),
+  ]);
+  const grandTotal = sorted.reduce((a, e) => a + e.price * e.quantity, 0);
+
+  const aoa = [headers, ...rows, ['', '', '', '', '', 'GRAND TOTAL', +grandTotal.toFixed(2)]];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+  ws['!cols'] = [
+    { wch: 12 }, { wch: 18 }, { wch: 26 }, { wch: 32 }, { wch: 13 }, { wch: 8 }, { wch: 14 },
+  ];
+  ws['!rows'] = [{ hpt: 22 }];
+  const lastDataRow = rows.length + 1; // 1-indexed, header is row 1
+  ws['!autofilter'] = { ref: `A1:G${lastDataRow}` };
+  ws['!freeze'] = { xSplit: 0, ySplit: 1 };
+
+  const totalRow = lastDataRow + 1;
+  for (let r = 1; r <= totalRow; r++) {
+    const isHeader = r === 1;
+    const isTotal = r === totalRow;
+    const band = !isHeader && !isTotal && (r % 2 === 0);
+    ['A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach((col, idx) => {
+      const addr = col + r;
+      if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+      if (isHeader) {
+        ws[addr].s = headerStyle;
+      } else if (isTotal) {
+        ws[addr].s = totalRowStyle(idx >= 4 ? 'right' : 'left');
+        if (col === 'G') ws[addr].z = moneyFmt;
+      } else {
+        const align = (idx === 4 || idx === 5 || idx === 6) ? 'right' : 'left';
+        ws[addr].s = cellStyle(align, band);
+        if (col === 'E' || col === 'G') ws[addr].z = moneyFmt;
+      }
+    });
+  }
+
+  // ---- Sheet 2: Summary by category ----
+  const catTotals = {};
+  sorted.forEach(e => { catTotals[e.category] = (catTotals[e.category] || 0) + e.price * e.quantity; });
+  const catRows = Object.entries(catTotals)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, amt]) => [
+      CAT_MAP[id]?.label || id,
+      +amt.toFixed(2),
+      amt / grandTotal,
+    ]);
+
+  const summaryAoa = [
+    [`Personal Ledger — Summary`],
+    [`Generated: ${new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })}`],
+    [],
+    ['Category', `Total (${sym})`, 'Share'],
+    ...catRows,
+    ['', '', ''],
+    ['Total Entries', sorted.length, ''],
+    ['Grand Total', +grandTotal.toFixed(2), ''],
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(summaryAoa);
+  ws2['!cols'] = [{ wch: 22 }, { wch: 16 }, { wch: 12 }];
+  ws2['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 2 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 2 } }];
+
+  ws2['A1'].s = { font: { bold: true, sz: 14, color: { rgb: ACCENT } } };
+  ws2['A2'].s = { font: { italic: true, sz: 10, color: { rgb: 'FF64748B' } } };
+
+  const catHeaderRow = 4;
+  ['A', 'B', 'C'].forEach(col => { ws2[col + catHeaderRow].s = headerStyle; });
+
+  catRows.forEach((_, i) => {
+    const r = catHeaderRow + 1 + i;
+    const band = i % 2 === 0;
+    ws2['A' + r].s = cellStyle('left', band);
+    ws2['B' + r].s = cellStyle('right', band);
+    ws2['B' + r].z = moneyFmt;
+    ws2['C' + r].s = cellStyle('right', band);
+    ws2['C' + r].z = '0.0%';
+  });
+
+  const entriesRow = catHeaderRow + catRows.length + 2;
+  const totalLabelRow = entriesRow + 1;
+  ['A', 'B'].forEach(col => {
+    ws2[col + entriesRow].s = totalRowStyle(col === 'B' ? 'right' : 'left');
+    ws2[col + totalLabelRow].s = totalRowStyle(col === 'B' ? 'right' : 'left');
+  });
+  ws2['B' + totalLabelRow].z = moneyFmt;
+
+  // ---- Build & download workbook ----
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Expenses');
+  XLSX.utils.book_append_sheet(wb, ws2, 'Summary');
+  XLSX.writeFile(wb, `personal-ledger-${datestamp()}.xlsx`);
+  toast('Excel file downloaded');
+}
+
 function clearAllData() {
   const html = `
     <div class="confirm-dialog">

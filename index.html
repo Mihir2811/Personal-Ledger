@@ -393,6 +393,22 @@
         </button>
       </div>
 
+      <div class="settings-item">
+        <div class="settings-item-left">
+          <div class="settings-item-label">Export as Excel</div>
+          <div class="settings-item-desc">Download a formatted .xlsx spreadsheet of all your expenses, plus a category summary sheet — ready to open in Excel or Google Sheets.</div>
+        </div>
+        <button class="btn btn-secondary" onclick="exportExcel()">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <path d="M8 13h2"/><path d="M14 13h2"/>
+            <path d="M8 17h2"/><path d="M14 17h2"/>
+          </svg>
+          Download .xlsx
+        </button>
+      </div>
+
     </div>
 
     <!-- Danger zone -->
@@ -460,6 +476,7 @@
 
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="script.js"></script>
 <script>
   // Set greeting
