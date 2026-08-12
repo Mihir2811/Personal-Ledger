@@ -66,13 +66,17 @@ const ICONS = {
 };
 
 // ─── DATA LAYER ───────────────────────────────
-let DB = { expenses: [], settings: { theme: 'light' } };
+let DB = { expenses: [], settings: { theme: 'light', currency: 'inr' } };
 
 function loadDB() {
   try {
     const raw = localStorage.getItem(DB_KEY);
     if (raw) DB = JSON.parse(raw);
   } catch (e) {}
+  // Backfill settings that may not exist on data saved before this version
+  if (!DB.settings) DB.settings = {};
+  if (!DB.settings.theme) DB.settings.theme = 'light';
+  if (!DB.settings.currency) DB.settings.currency = 'inr';
   return DB;
 }
 function saveDB() {
@@ -81,7 +85,7 @@ function saveDB() {
 
 // ─── STATE ────────────────────────────────────
 let currentPage = 'dashboard';
-let currentFilter = 'month';
+let currentFilter = 'all';
 let customFrom = '', customTo = '';
 let expSearchQ = '';
 let expCatFilter = 'all';
@@ -137,7 +141,7 @@ function applyTheme(theme) {
     document.documentElement.removeAttribute('data-theme');
   }
   // Update theme selector UI
-  document.querySelectorAll('.theme-option').forEach(el => {
+  document.querySelectorAll('.theme-option[data-theme]').forEach(el => {
     el.classList.toggle('active', el.dataset.theme === theme);
   });
   // Redraw charts
@@ -149,6 +153,19 @@ function setTheme(theme) {
   applyTheme(theme);
   saveDB();
   toast('Theme updated');
+}
+
+// ─── CURRENCY ─────────────────────────────────
+function currencySymbol() { return DB.settings.currency === 'cad' ? '$' : '₹'; }
+function currencyLocale() { return DB.settings.currency === 'cad' ? 'en-CA' : 'en-IN'; }
+function setCurrency(cur) {
+  DB.settings.currency = cur;
+  saveDB();
+  document.querySelectorAll('.currency-option').forEach(el => {
+    el.classList.toggle('active', el.dataset.currency === cur);
+  });
+  renderAll();
+  toast('Currency updated');
 }
 
 // ─── DATE FILTER HELPERS ──────────────────────
@@ -298,7 +315,7 @@ function renderDashboardCharts() {
           pointBackgroundColor: '#2563eb',
         }]
       },
-      options: chartOpts({ yPrefix: '₹', yCallback: v => '₹' + fmtNum(v) })
+      options: chartOpts({ yPrefix: currencySymbol(), yCallback: v => currencySymbol() + fmtNum(v) })
     });
   }
 
@@ -331,7 +348,7 @@ function renderDashboardCharts() {
         labels: catData.labels,
         datasets: [{ label: 'Amount', data: catData.values, backgroundColor: catData.colors, borderRadius: 6, borderSkipped: false }]
       },
-      options: chartOpts({ yCallback: v => '₹' + fmtNum(v), horizontal: false, showLegend: false })
+      options: chartOpts({ yCallback: v => currencySymbol() + fmtNum(v), horizontal: false, showLegend: false })
     });
   }
 
@@ -639,7 +656,7 @@ function showExpenseModal(e) {
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">Price (₹) <span>*</span></label>
+        <label class="form-label">Price (${currencySymbol()}) <span>*</span></label>
         <input id="fPrice" class="form-control" type="number" min="0" step="0.01" placeholder="0.00" value="${e.price || ''}"/>
       </div>
       <div class="form-group">
@@ -649,7 +666,7 @@ function showExpenseModal(e) {
     </div>
     <div class="form-group">
       <label class="form-label">Total</label>
-      <div id="fTotal" style="font-size:var(--text-2xl);font-weight:700;color:var(--accent);padding:8px 0">₹0.00</div>
+      <div id="fTotal" style="font-size:var(--text-2xl);font-weight:700;color:var(--accent);padding:8px 0">${fmtRupee((e.price||0)*(e.quantity||1))}</div>
     </div>
     <div class="form-group">
       <label class="form-label">Date of Purchase <span>*</span></label>
@@ -743,8 +760,12 @@ function closeModal() {
 // ─── SETTINGS ────────────────────────────────
 function renderSettings() {
   const t = DB.settings.theme || 'light';
-  document.querySelectorAll('.theme-option').forEach(el => {
+  document.querySelectorAll('.theme-option[data-theme]').forEach(el => {
     el.classList.toggle('active', el.dataset.theme === t);
+  });
+  const c = DB.settings.currency || 'inr';
+  document.querySelectorAll('.currency-option').forEach(el => {
+    el.classList.toggle('active', el.dataset.currency === c);
   });
 }
 
@@ -854,8 +875,8 @@ function doClrData() {
 // ─── UTILS ────────────────────────────────────
 function genId() { return 'e' + Date.now() + Math.random().toString(36).slice(2, 7); }
 function esc(s) { return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function fmtNum(n) { return (Math.round(n * 100) / 100).toLocaleString('en-IN'); }
-function fmtRupee(n) { return '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtNum(n) { return (Math.round(n * 100) / 100).toLocaleString(currencyLocale()); }
+function fmtRupee(n) { return currencySymbol() + (Math.round(n * 100) / 100).toLocaleString(currencyLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function fmtDateShort(iso) {
   const d = new Date(iso + 'T00:00:00');
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });

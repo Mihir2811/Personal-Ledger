@@ -784,6 +784,8 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
   margin-bottom: 3px;
 }
 .settings-item-desc { font-size: var(--text-sm); color: var(--text2); line-height: 1.4; }
+.settings-item-desc a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.settings-item-desc a:hover { opacity: 0.8; }
 
 /* Toggle */
 .toggle-switch {

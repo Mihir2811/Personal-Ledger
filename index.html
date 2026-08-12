@@ -146,10 +146,11 @@
       <button class="filter-chip" data-filter="today" onclick="setDashFilter('today')">Today</button>
       <button class="filter-chip" data-filter="yesterday" onclick="setDashFilter('yesterday')">Yesterday</button>
       <button class="filter-chip" data-filter="7days" onclick="setDashFilter('7days')">Last 7 Days</button>
-      <button class="filter-chip active" data-filter="month" onclick="setDashFilter('month')">This Month</button>
+      <button class="filter-chip" data-filter="month" onclick="setDashFilter('month')">This Month</button>
       <button class="filter-chip" data-filter="lastmonth" onclick="setDashFilter('lastmonth')">Last Month</button>
       <button class="filter-chip" data-filter="quarter" onclick="setDashFilter('quarter')">Quarterly</button>
       <button class="filter-chip" data-filter="year" onclick="setDashFilter('year')">Yearly</button>
+      <button class="filter-chip active" data-filter="all" onclick="setDashFilter('all')">All Time</button>
       <button class="filter-chip" data-filter="custom" onclick="setDashFilter('custom')">Custom</button>
     </div>
     <div class="custom-date-row" id="dashCustomDate" style="display:none">
@@ -246,11 +247,11 @@
       <button class="filter-chip" data-filter="today" onclick="setExpFilter('today')">Today</button>
       <button class="filter-chip" data-filter="yesterday" onclick="setExpFilter('yesterday')">Yesterday</button>
       <button class="filter-chip" data-filter="7days" onclick="setExpFilter('7days')">Last 7 Days</button>
-      <button class="filter-chip active" data-filter="month" onclick="setExpFilter('month')">This Month</button>
+      <button class="filter-chip" data-filter="month" onclick="setExpFilter('month')">This Month</button>
       <button class="filter-chip" data-filter="lastmonth" onclick="setExpFilter('lastmonth')">Last Month</button>
       <button class="filter-chip" data-filter="quarter" onclick="setExpFilter('quarter')">Quarterly</button>
       <button class="filter-chip" data-filter="year" onclick="setExpFilter('year')">Yearly</button>
-      <button class="filter-chip" data-filter="all" onclick="setExpFilter('all')">All Time</button>
+      <button class="filter-chip active" data-filter="all" onclick="setExpFilter('all')">All Time</button>
       <button class="filter-chip" data-filter="custom" onclick="setExpFilter('custom')">Custom</button>
     </div>
     <div class="custom-date-row" id="expCustomDate" style="display:none">
@@ -314,6 +315,31 @@
               <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
             </svg>
             Dark
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Currency -->
+    <div class="settings-section">
+      <div class="settings-section-title">Currency</div>
+      <div class="settings-item" style="flex-direction:column;align-items:stretch;gap:14px">
+        <div class="settings-item-label">Display Currency</div>
+        <div class="settings-item-desc">Choose the currency symbol used across the dashboard, expenses, and exports. This only changes how amounts are displayed — it does not convert existing values.</div>
+        <div class="theme-selector">
+          <button class="theme-option currency-option" data-currency="inr" onclick="setCurrency('inr')">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="6" y1="3" x2="18" y2="3"/><line x1="6" y1="8" x2="18" y2="8"/>
+              <path d="M6 13h4a4 4 0 000-8"/><line x1="6" y1="13" x2="18" y2="21"/>
+            </svg>
+            Indian Rupee (₹)
+          </button>
+          <button class="theme-option currency-option" data-currency="cad" onclick="setCurrency('cad')">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M15.5 9.5a3.5 3.5 0 100 5"/>
+            </svg>
+            Canadian Dollar (C$)
           </button>
         </div>
       </div>
@@ -395,7 +421,37 @@
       <div class="settings-item">
         <div class="settings-item-left">
           <div class="settings-item-label">Personal Ledger</div>
-          <div class="settings-item-desc">All data is stored locally in your browser. Nothing leaves your device. No sign-up, no servers, no ads.</div>
+          <div class="settings-item-desc">A simple expense tracking app that helps you manage your daily spending, with useful insights through charts, summaries, and an easy-to-use interface. All data is stored locally in your browser — nothing leaves your device. No sign-up, no servers, no ads.</div>
+        </div>
+      </div>
+      <div class="settings-item">
+        <div class="settings-item-left">
+          <div class="settings-item-label">Mihir Panchal</div>
+          <div class="settings-item-desc">AI/ML Developer &mdash; builds scalable, data-driven systems using Python and AI techniques. Experience in Generative AI, Deep Learning, and Machine Learning.</div>
+        </div>
+      </div>
+      <div class="settings-item">
+        <div class="settings-item-left">
+          <div class="settings-item-label">Portfolio</div>
+          <div class="settings-item-desc"><a href="https://mihir-panchal.vercel.app/" target="_blank" rel="noopener">mihir-panchal.vercel.app</a></div>
+        </div>
+      </div>
+      <div class="settings-item">
+        <div class="settings-item-left">
+          <div class="settings-item-label">Email</div>
+          <div class="settings-item-desc"><a href="mailto:mihirpanchal2811@gmail.com">mihirpanchal2811@gmail.com</a></div>
+        </div>
+      </div>
+      <div class="settings-item">
+        <div class="settings-item-left">
+          <div class="settings-item-label">Report an Issue</div>
+          <div class="settings-item-desc"><a href="https://github.com/Mihir2811/Personal-Ledger/issues" target="_blank" rel="noopener">GitHub Issues</a></div>
+        </div>
+      </div>
+      <div class="settings-item">
+        <div class="settings-item-left">
+          <div class="settings-item-label">LinkedIn</div>
+          <div class="settings-item-desc"><a href="https://www.linkedin.com/in/mihirpanchal28/" target="_blank" rel="noopener">Mihir Panchal</a></div>
         </div>
       </div>
     </div>
