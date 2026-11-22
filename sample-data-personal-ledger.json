@@ -1,0 +1,233 @@
+{
+  "expenses": [
+    {
+      "id": "e17200000001abc01",
+      "name": "Grocery Run",
+      "description": "Weekly vegetables and fruits from the market",
+      "category": "groceries",
+      "price": 850,
+      "quantity": 1,
+      "date": "2026-11-04"
+    },
+    {
+      "id": "e17200000002abc02",
+      "name": "Metro Card Recharge",
+      "description": "Monthly transit pass top-up",
+      "category": "transport",
+      "price": 500,
+      "quantity": 1,
+      "date": "2026-11-04"
+    },
+    {
+      "id": "e17200000003abc03",
+      "name": "Dinner at Spice Garden",
+      "description": "Family dinner outing",
+      "category": "food",
+      "price": 1200,
+      "quantity": 1,
+      "date": "2026-11-03"
+    },
+    {
+      "id": "e17200000004abc04",
+      "name": "Electricity Bill",
+      "description": "October electricity bill",
+      "category": "utilities",
+      "price": 1450,
+      "quantity": 1,
+      "date": "2026-11-02"
+    },
+    {
+      "id": "e17200000005abc05",
+      "name": "Paracetamol",
+      "description": "Fever medicine from pharmacy",
+      "category": "health",
+      "price": 45,
+      "quantity": 3,
+      "date": "2026-11-02"
+    },
+    {
+      "id": "e17200000006abc06",
+      "name": "Netflix Subscription",
+      "description": "Monthly streaming plan",
+      "category": "entertainment",
+      "price": 649,
+      "quantity": 1,
+      "date": "2026-11-01"
+    },
+    {
+      "id": "e17200000007abc07",
+      "name": "Cotton T-Shirts",
+      "description": "Pack of 3 plain tees from Myntra",
+      "category": "clothing",
+      "price": 399,
+      "quantity": 2,
+      "date": "2026-10-31"
+    },
+    {
+      "id": "e17200000008abc08",
+      "name": "Shampoo & Conditioner",
+      "description": "Heads & Shoulders combo pack",
+      "category": "personal",
+      "price": 320,
+      "quantity": 1,
+      "date": "2026-10-30"
+    },
+    {
+      "id": "e17200000009abc09",
+      "name": "Programming Book",
+      "description": "Clean Code by Robert C. Martin",
+      "category": "education",
+      "price": 799,
+      "quantity": 1,
+      "date": "2026-10-29"
+    },
+    {
+      "id": "e17200000010abc10",
+      "name": "Dining Table Repair",
+      "description": "Carpenter visit for fixing loose legs",
+      "category": "household",
+      "price": 600,
+      "quantity": 1,
+      "date": "2026-10-28"
+    },
+    {
+      "id": "e17200000011abc11",
+      "name": "Morning Coffee",
+      "description": "Café latte at Blue Tokai",
+      "category": "food",
+      "price": 180,
+      "quantity": 2,
+      "date": "2026-10-27"
+    },
+    {
+      "id": "e17200000012abc12",
+      "name": "Mutual Fund SIP",
+      "description": "October SIP installment — Axis Bluechip Fund",
+      "category": "savings",
+      "price": 5000,
+      "quantity": 1,
+      "date": "2026-10-26"
+    },
+    {
+      "id": "e17200000013abc13",
+      "name": "Stationery",
+      "description": "Pens, sticky notes and a notepad",
+      "category": "misc",
+      "price": 215,
+      "quantity": 1,
+      "date": "2026-10-25"
+    },
+    {
+      "id": "e17200000014abc14",
+      "name": "Auto Rickshaw",
+      "description": "Office commute — Monday",
+      "category": "transport",
+      "price": 85,
+      "quantity": 4,
+      "date": "2026-10-24"
+    },
+    {
+      "id": "e17200000015abc15",
+      "name": "Chicken & Eggs",
+      "description": "Weekly protein groceries",
+      "category": "groceries",
+      "price": 420,
+      "quantity": 1,
+      "date": "2026-10-23"
+    },
+    {
+      "id": "e17200000016abc16",
+      "name": "Water Bill",
+      "description": "Municipal water charges for October",
+      "category": "utilities",
+      "price": 320,
+      "quantity": 1,
+      "date": "2026-10-20"
+    },
+    {
+      "id": "e17200000017abc17",
+      "name": "Movie Tickets",
+      "description": "Weekend show at PVR with friends",
+      "category": "entertainment",
+      "price": 350,
+      "quantity": 2,
+      "date": "2026-10-19"
+    },
+    {
+      "id": "e17200000018abc18",
+      "name": "Annual Health Checkup",
+      "description": "Full body checkup at diagnostic centre",
+      "category": "health",
+      "price": 1800,
+      "quantity": 1,
+      "date": "2026-10-15"
+    },
+    {
+      "id": "e17200000019abc19",
+      "name": "Lunch — Office Canteen",
+      "description": "Daily lunch combo",
+      "category": "food",
+      "price": 120,
+      "quantity": 5,
+      "date": "2026-10-14"
+    },
+    {
+      "id": "e17200000020abc20",
+      "name": "Online Course",
+      "description": "Udemy — Machine Learning A-Z",
+      "category": "education",
+      "price": 499,
+      "quantity": 1,
+      "date": "2026-10-10"
+    },
+    {
+      "id": "e17200000021abc21",
+      "name": "Dinner — Pizza",
+      "description": "Domino's weekend order",
+      "category": "food",
+      "price": 650,
+      "quantity": 1,
+      "date": "2026-09-28"
+    },
+    {
+      "id": "e17200000022abc22",
+      "name": "Gym Membership",
+      "description": "Monthly fitness membership renewal",
+      "category": "health",
+      "price": 1200,
+      "quantity": 1,
+      "date": "2026-09-20"
+    },
+    {
+      "id": "e17200000023abc23",
+      "name": "Casual Shoes",
+      "description": "Nike everyday sneakers — sale pick",
+      "category": "clothing",
+      "price": 2499,
+      "quantity": 1,
+      "date": "2026-09-15"
+    },
+    {
+      "id": "e17200000024abc24",
+      "name": "Mutual Fund SIP",
+      "description": "September SIP installment — Axis Bluechip Fund",
+      "category": "savings",
+      "price": 5000,
+      "quantity": 1,
+      "date": "2026-09-05"
+    },
+    {
+      "id": "e17200000025abc25",
+      "name": "Groceries — September",
+      "description": "Monthly grocery haul from D-Mart",
+      "category": "groceries",
+      "price": 2100,
+      "quantity": 1,
+      "date": "2026-09-02"
+    }
+  ],
+  "settings": {
+    "theme": "light",
+    "currency": "inr"
+  }
+}
