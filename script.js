@@ -24,6 +24,144 @@ const CATEGORIES = [
 
 const CAT_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
 
+// ─── AUTO-CATEGORY RULES ──────────────────────
+// Order matters: first match wins. Specific phrases before generic words.
+const AUTO_CATEGORY_RULES = [
+  // ── TRANSPORT ────────────────────────────────
+  { cat: 'transport', keys: [
+    'opus card', 'bus ticket', 'metro pass', 'train ticket', 'transit pass',
+    'travel to', 'uber', 'lyft', 'taxi', 'rickshaw', 'auto ride',
+    'bus fare', 'subway fare', 'go train', 'via rail', 'flight', 'airfare',
+    'airline', 'airport shuttle', 'car rental', 'gas station', 'petrol',
+    'fuel', 'parking', 'toll', 'ferry', 'tram', 'commute',
+  ]},
+  // ── UTILITIES & BILLS ────────────────────────
+  { cat: 'utilities', keys: [
+    'rent', 'mobile bill', 'phone bill', 'internet bill', 'hydro bill',
+    'electricity bill', 'water bill', 'gas bill', 'rogers', 'bell canada',
+    'telus', 'videotron', 'fido', 'koodo', 'freedom mobile',
+    'property tax', 'income tax', 'hst', 'gst', 'condo fee', 'strata fee',
+    'maintenance fee', 'annual fee', 'service charge', 'lease',
+  ]},
+  // ── PERSONAL CARE ────────────────────────────
+  { cat: 'personal', keys: [
+    'shampoo', 'conditioner', 'body wash', 'face wash', 'moisturizer',
+    'lotion', 'toothpaste', 'toothbrush', 'floss', 'mouthwash',
+    'deodorant', 'antiperspirant', 'perfume', 'cologne', 'makeup',
+    'foundation', 'lipstick', 'mascara', 'eyeliner', 'concealer',
+    'razor', 'shaving cream', 'hair gel', 'haircut', 'salon', 'spa',
+    'manicure', 'pedicure', 'lufa', 'loofah', 'cotton pad', 'sunscreen',
+  ]},
+  // ── HEALTH & MEDICAL ─────────────────────────
+  { cat: 'health', keys: [
+    'medicine', 'medication', 'pharmacy', 'paracetamol', 'ibuprofen',
+    'aspirin', 'antibiotic', 'doctor', 'clinic', 'hospital', 'dentist',
+    'optician', 'physio', 'therapy', 'bandage', 'first aid', 'prescription',
+    'gym', 'gym membership', 'fitness', 'yoga', 'pilates', 'creatine',
+  ]},
+  // ── SAVINGS ──────────────────────────────────
+  { cat: 'savings', keys: [
+    'sip', 'mutual fund', 'investment', 'stock', 'rrsp', 'tfsa',
+    'pension', 'retirement', 'savings deposit', 'fixed deposit',
+    'insurance premium', 'life insurance',
+  ]},
+  // ── EDUCATION ────────────────────────────────
+  { cat: 'education', keys: [
+    'tuition', 'course fee', 'class fee', 'school fee', 'textbook',
+    'stationery', 'notebook', 'udemy', 'coursera', 'skillshare',
+    'masterclass', 'certificate', 'exam fee', 'library fee',
+  ]},
+  // ── ENTERTAINMENT ────────────────────────────
+  { cat: 'entertainment', keys: [
+    'movie ticket', 'cinema', 'theatre', 'concert ticket', 'event ticket',
+    'gaming', 'playstation', 'xbox', 'nintendo', 'steam',
+    'beer', 'wine', 'whiskey', 'vodka', 'rum', 'cocktail',
+    'bar tab', 'pub', 'nightclub',
+  ]},
+  // ── HOUSEHOLD ────────────────────────────────
+  { cat: 'household', keys: [
+    'lease agreement', 'plunger', 'toaster', 'kettle', 'heater',
+    'microwave', 'blender', 'mixer', 'iron', 'vacuum', 'mop', 'broom',
+    'light bulb', 'extension cord', 'lighter', 'candle', 'battery',
+    'washing liquid', 'cleaning liquid', 'detergent', 'bleach', 'windex',
+    'toilet paper', 'paper towel', 'garbage bag', 'trash bag',
+    'dollarama', 'dollar store', 'ikea', 'home depot', 'rona',
+    'canadian tire', 'furniture', 'curtain', 'rug', 'repair',
+    'hardware', 'paint', 'hanger', 'hook', 'organizer', 'shelf', 'rack',
+  ]},
+  // ── CLOTHING ─────────────────────────────────
+  { cat: 'clothing', keys: [
+    'cloth wash', 'laundry', 'dry clean', 'ironing', 'alteration',
+    'shirt', 'pants', 'jeans', 'jacket', 'coat', 'dress', 'skirt',
+    'shoes', 'sneakers', 'boots', 'sandals', 'socks', 'underwear',
+    'tshirt', 't-shirt', 'hoodie', 'sweater', 'cardigan', 'shorts',
+    'leggings', 'suit', 'tie', 'scarf', 'gloves', 'hat', 'cap',
+    'zara', 'h&m', 'forever 21', 'old navy', 'uniqlo', 'winners',
+  ]},
+  // ── FOOD & DINING ────────────────────────────
+  // Restaurant/cafe purchases — clearly eaten out or ordered in
+  { cat: 'food', keys: [
+    // Greek/Mediterranean bakery items (user buys at shops)
+    'spinakopita', 'spanakopita', 'tarakopita', 'tiropita', 'kopita',
+    // Indian restaurant/tiffin service
+    'tiffin', 'biryani', 'curry', 'sabji', 'sabzi', 'dosa', 'idli',
+    'samosa', 'vada', 'chaat', 'thali', 'lassi', 'chai',
+    // Western fast food / dining
+    'mcdonald', 'kfc', 'subway', 'domino', 'pizza hut', 'tim horton',
+    'starbucks', 'costa coffee', 'second cup', 'five guys', 'popeye',
+    'burger', 'shawarma', 'hot dog', 'taco', 'kebab', 'sushi', 'ramen',
+    'pho', 'falafel', 'parotha', 'chicken lunch', 'chicken dinner',
+    'restaurant', 'cafe', 'diner', 'eatery', 'takeout', 'food delivery',
+    'breakfast', 'brunch', 'dinner', 'lunch meal',
+    'hot chocolate', 'milkshake', 'smoothie', 'bubble tea',
+    'pastry', 'muffin', 'croissant', 'bagel', 'donut', 'cake', 'waffle',
+  ]},
+  // ── GROCERIES ────────────────────────────────
+  // Store-bought food, ingredients, packaged goods
+  { cat: 'groceries', keys: [
+    // Stores
+    'walmart', 'costco', 'metro', 'iga', 'provigo', 'maxi', 'loblaws',
+    'sobeys', 'whole foods', 'no frills', 'food basics', 'grocery',
+    'groceries', 'supermarket',
+    // Dairy
+    'milk', 'egg', 'eggs', 'butter', 'cheese', 'yogurt', 'cream', 'curd',
+    'chocolate milk', 'almond milk', 'oat milk',
+    // Grains / Bread / Packaged
+    'bread', 'flour', 'atta', 'maida', 'rice', 'oats', 'cereal', 'granola',
+    'pasta', 'noodle', 'maggi', 'maggie', 'instant noodle',
+    'roti', 'paratha', 'pita', 'pita bread', 'tortilla', 'tortila', 'naan',
+    'shana paratha', 'gits food', 'pizza', 'biscuit', 'biscuits', 'cookie',
+    // Fruits & Vegetables
+    'apple', 'banana', 'orange', 'mango', 'grapes', 'strawberry', 'dates',
+    'watermelon', 'pineapple', 'lemon', 'lime', 'berries', 'fruit',
+    'potato', 'onion', 'tomato', 'garlic', 'ginger', 'carrot', 'spinach',
+    'broccoli', 'cauliflower', 'cucumber', 'pepper', 'cabbage', 'lettuce',
+    'celery', 'corn', 'peas', 'beans', 'chickpea', 'coleslaw', 'colslaw',
+    // Protein
+    'chicken', 'meat', 'beef', 'pork', 'lamb', 'fish', 'salmon', 'tuna',
+    'shrimp', 'prawn', 'protein powder',
+    // Pantry
+    'oil', 'salt', 'sugar', 'honey', 'jam', 'peanut butter', 'hummus',
+    'ketchup', 'mustard', 'mayo', 'sauce', 'vinegar', 'spice',
+    // Beverages
+    'juice', 'coffee', 'tea', 'water bottle', 'soda', 'cola',
+    // Snacks
+    'chips', 'nuts', 'almond', 'cashew', 'walnut', 'raisin', 'popcorn',
+    'cracker', 'chocolate', 'candy', 'sweets',
+  ]},
+];
+
+function detectCategory(name) {
+  const lower = name.toLowerCase().trim();
+  if (!lower) return null;
+  for (const rule of AUTO_CATEGORY_RULES) {
+    for (const kw of rule.keys) {
+      if (lower.includes(kw)) return rule.cat;
+    }
+  }
+  return null;
+}
+
 // SVG icons for categories
 function catIcon(iconId) {
   const icons = {
@@ -73,7 +211,8 @@ function loadDB() {
     const raw = localStorage.getItem(DB_KEY);
     if (raw) DB = JSON.parse(raw);
   } catch (e) {}
-  // Backfill settings that may not exist on data saved before this version
+  // Backfill fields that may not exist on data saved before this version
+  if (!Array.isArray(DB.expenses)) DB.expenses = [];
   if (!DB.settings) DB.settings = {};
   if (!DB.settings.theme) DB.settings.theme = 'light';
   if (!DB.settings.currency) DB.settings.currency = 'inr';
@@ -85,8 +224,10 @@ function saveDB() {
 
 // ─── STATE ────────────────────────────────────
 let currentPage = 'dashboard';
-let currentFilter = 'all';
-let customFrom = '', customTo = '';
+let dashFilter  = 'month';
+let expFilter   = 'month';
+let dashCustomFrom = '', dashCustomTo = '';
+let expCustomFrom  = '', expCustomTo  = '';
 let expSearchQ = '';
 let expCatFilter = 'all';
 let editingId = null;
@@ -156,7 +297,7 @@ function setTheme(theme) {
 }
 
 // ─── CURRENCY ─────────────────────────────────
-function currencySymbol() { return DB.settings.currency === 'cad' ? '$' : '₹'; }
+function currencySymbol() { return DB.settings.currency === 'cad' ? 'C$' : '₹'; }
 function currencyLocale() { return DB.settings.currency === 'cad' ? 'en-CA' : 'en-IN'; }
 function setCurrency(cur) {
   DB.settings.currency = cur;
@@ -169,7 +310,7 @@ function setCurrency(cur) {
 }
 
 // ─── DATE FILTER HELPERS ──────────────────────
-function getDateRange(filter) {
+function getDateRange(filter, customFrom, customTo) {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   switch (filter) {
@@ -195,7 +336,11 @@ function getDateRange(filter) {
       return [new Date(now.getFullYear(), 0, 1), new Date(today.getTime() + 86400000)];
     case 'custom':
       if (customFrom && customTo) {
-        return [new Date(customFrom), new Date(new Date(customTo).getTime() + 86400000)];
+        // Parse as local midnight (not UTC) by appending T00:00:00
+        const f = new Date(customFrom + 'T00:00:00');
+        const t = new Date(customTo  + 'T00:00:00');
+        t.setDate(t.getDate() + 1);   // make end exclusive (include the full "to" day)
+        return [f, t];
       }
       return [new Date(2000, 0, 1), new Date()];
     default:
@@ -203,8 +348,8 @@ function getDateRange(filter) {
   }
 }
 
-function filterExpensesByDate(expenses, filter) {
-  const [from, to] = getDateRange(filter);
+function filterExpensesByDate(expenses, filter, customFrom, customTo) {
+  const [from, to] = getDateRange(filter, customFrom, customTo);
   return expenses.filter(e => {
     const d = new Date(e.date + 'T00:00:00');
     return d >= from && d < to;
@@ -221,13 +366,17 @@ function renderDashboard() {
 }
 
 function renderDashboardSummary() {
-  const [from, to] = getDateRange(currentFilter);
-  const filtered = filterExpensesByDate(DB.expenses, currentFilter);
+  const [from, to] = getDateRange(dashFilter, dashCustomFrom, dashCustomTo);
+  const filtered = filterExpensesByDate(DB.expenses, dashFilter, dashCustomFrom, dashCustomTo);
   const total = filtered.reduce((a, e) => a + e.price * e.quantity, 0);
   const count = filtered.length;
-  const avg = count ? total / count : 0;
   const today = filterExpensesByDate(DB.expenses, 'today').reduce((a, e) => a + e.price * e.quantity, 0);
-  const thisMonth = filterExpensesByDate(DB.expenses, 'month').reduce((a, e) => a + e.price * e.quantity, 0);
+
+  // Daily average: total ÷ number of elapsed days in the selected range
+  const now = new Date();
+  const effectiveTo = new Date(Math.min(to.getTime(), now.getTime()));
+  const elapsedDays = Math.max(1, Math.ceil((effectiveTo - from) / 86400000));
+  const dailyAvg = total / elapsedDays;
 
   // Top category
   const catTotals = {};
@@ -242,19 +391,7 @@ function renderDashboardSummary() {
       <div class="sc-icon">${ICONS.wallet}</div>
       <div class="sc-label">Total Spent</div>
       <div class="sc-value">${fmtRupee(total)}</div>
-      <div class="sc-sub">${filterLabels[currentFilter] || ''}</div>
-    </div>
-    <div class="summary-card" style="--card-accent:#10b981;--card-icon-bg:#ecfdf5;--card-icon-color:#10b981">
-      <div class="sc-icon">${ICONS.count}</div>
-      <div class="sc-label">Entries</div>
-      <div class="sc-value">${count}</div>
-      <div class="sc-sub">Expense records</div>
-    </div>
-    <div class="summary-card" style="--card-accent:#f59e0b;--card-icon-bg:#fffbeb;--card-icon-color:#f59e0b">
-      <div class="sc-icon">${ICONS.avg}</div>
-      <div class="sc-label">Avg. per Entry</div>
-      <div class="sc-value">${fmtRupee(avg)}</div>
-      <div class="sc-sub">Per transaction</div>
+      <div class="sc-sub">${filterLabels[dashFilter] || ''}</div>
     </div>
     <div class="summary-card" style="--card-accent:#ef4444;--card-icon-bg:#fef2f2;--card-icon-color:#ef4444">
       <div class="sc-icon">${ICONS.calendar}</div>
@@ -267,6 +404,18 @@ function renderDashboardSummary() {
       <div class="sc-label">Top Category</div>
       <div class="sc-value" style="font-size:var(--text-lg)">${topCatLabel}</div>
       <div class="sc-sub">Most spending</div>
+    </div>
+    <div class="summary-card" style="--card-accent:#f59e0b;--card-icon-bg:#fffbeb;--card-icon-color:#f59e0b">
+      <div class="sc-icon">${ICONS.avg}</div>
+      <div class="sc-label">Daily Average</div>
+      <div class="sc-value">${fmtRupee(dailyAvg)}</div>
+      <div class="sc-sub">${filterLabels[dashFilter] || 'All time'}</div>
+    </div>
+    <div class="summary-card" style="--card-accent:#10b981;--card-icon-bg:#ecfdf5;--card-icon-color:#10b981">
+      <div class="sc-icon">${ICONS.count}</div>
+      <div class="sc-label">Total Entries</div>
+      <div class="sc-value">${count}</div>
+      <div class="sc-sub">Expense records</div>
     </div>
   `;
 }
@@ -293,11 +442,11 @@ function renderQuickActions() {
 }
 
 function renderDashboardCharts() {
-  const filtered = filterExpensesByDate(DB.expenses, currentFilter);
+  const filtered = filterExpensesByDate(DB.expenses, dashFilter, dashCustomFrom, dashCustomTo);
 
   // 1. Spending over time (line chart)
   destroyChart('chartTimeline');
-  const timeData = buildTimelineData(filtered, currentFilter);
+  const timeData = buildTimelineData(filtered, dashFilter, dashCustomFrom, dashCustomTo);
   const ctx1 = document.getElementById('chartTimeline');
   if (ctx1) {
     activeCharts['chartTimeline'] = new Chart(ctx1, {
@@ -321,7 +470,7 @@ function renderDashboardCharts() {
 
   // 2. Category breakdown (doughnut)
   destroyChart('chartCategory');
-  const catData = buildCategoryData(filtered);
+  const catData = buildCategoryData(filtered);  // filtered already uses dashFilter via renderDashboardCharts
   const ctx2 = document.getElementById('chartCategory');
   if (ctx2) {
     activeCharts['chartCategory'] = new Chart(ctx2, {
@@ -356,10 +505,10 @@ function renderDashboardCharts() {
   renderCategoryBreakdown(filtered, catData);
 }
 
-function buildTimelineData(expenses, filter) {
+function buildTimelineData(expenses, filter, customFrom, customTo) {
   if (!expenses.length) return { labels: [], values: [] };
 
-  const [from, to] = getDateRange(filter);
+  const [from, to] = getDateRange(filter, customFrom, customTo);
   const diffDays = Math.ceil((to - from) / 86400000);
   const useMonths = diffDays > 90;
 
@@ -378,11 +527,11 @@ function buildTimelineData(expenses, filter) {
     };
   }
 
-  // group by day
+  // group by day — use local date components to avoid UTC-offset shift
   const map = {};
   for (let i = 0; i < diffDays; i++) {
     const d = new Date(from.getTime() + i * 86400000);
-    const key = d.toISOString().slice(0, 10);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     map[key] = 0;
   }
   expenses.forEach(e => { if (map[e.date] !== undefined) map[e.date] += e.price * e.quantity; });
@@ -432,7 +581,7 @@ function renderCategoryBreakdown(expenses, catData) {
 }
 
 function renderTopSpending() {
-  const filtered = filterExpensesByDate(DB.expenses, currentFilter);
+  const filtered = filterExpensesByDate(DB.expenses, dashFilter, dashCustomFrom, dashCustomTo);
   const sorted = [...filtered].sort((a, b) => (b.price * b.quantity) - (a.price * a.quantity)).slice(0, 5);
   const container = document.getElementById('topSpending');
   if (!container) return;
@@ -487,11 +636,11 @@ function destroyChart(id) {
   if (activeCharts[id]) { try { activeCharts[id].destroy(); } catch (e) {} delete activeCharts[id]; }
 }
 
-function chartOpts({ yCallback, showLegend = false }) {
+function chartOpts({ yCallback, showLegend = false, horizontal = false }) {
   const isDark = document.documentElement.hasAttribute('data-theme');
   const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
   const tickColor = isDark ? '#64748b' : '#94a3b8';
-  return {
+  const opts = {
     responsive: true,
     plugins: {
       legend: { display: showLegend, labels: { font: { size: 12, family: 'DM Sans' } } },
@@ -502,11 +651,13 @@ function chartOpts({ yCallback, showLegend = false }) {
       y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11, family: 'DM Sans' }, callback: yCallback || (v => v) } }
     }
   };
+  if (horizontal) opts.indexAxis = 'y';  // Enables horizontal bar charts
+  return opts;
 }
 
 // Dashboard filter
 function setDashFilter(f) {
-  currentFilter = f;
+  dashFilter = f;
   document.querySelectorAll('#dashFilters .filter-chip').forEach(c => c.classList.toggle('active', c.dataset.filter === f));
   const cdr = document.getElementById('dashCustomDate');
   if (cdr) cdr.style.display = f === 'custom' ? 'flex' : 'none';
@@ -515,16 +666,16 @@ function setDashFilter(f) {
   }
 }
 function applyDashCustomDate() {
-  customFrom = document.getElementById('dashFrom').value;
-  customTo = document.getElementById('dashTo').value;
-  if (customFrom && customTo) renderDashboard();
+  dashCustomFrom = document.getElementById('dashFrom').value;
+  dashCustomTo   = document.getElementById('dashTo').value;
+  if (dashCustomFrom && dashCustomTo) renderDashboard();
 }
 
 // ─── EXPENSES PAGE ────────────────────────────
 function renderExpenses() {
   let items = [...DB.expenses];
   // Filter by date
-  items = filterExpensesByDate(items, currentFilter);
+  items = filterExpensesByDate(items, expFilter, expCustomFrom, expCustomTo);
   // Filter by category
   if (expCatFilter !== 'all') items = items.filter(e => e.category === expCatFilter);
   // Filter by search
@@ -598,16 +749,16 @@ function renderExpenseItem(e) {
 
 // Expense filter
 function setExpFilter(f) {
-  currentFilter = f;
+  expFilter = f;
   document.querySelectorAll('#expFilters .filter-chip').forEach(c => c.classList.toggle('active', c.dataset.filter === f));
   const cdr = document.getElementById('expCustomDate');
   if (cdr) cdr.style.display = f === 'custom' ? 'flex' : 'none';
   if (f !== 'custom') renderExpenses();
 }
 function applyExpCustomDate() {
-  customFrom = document.getElementById('expFrom').value;
-  customTo = document.getElementById('expTo').value;
-  if (customFrom && customTo) renderExpenses();
+  expCustomFrom = document.getElementById('expFrom').value;
+  expCustomTo   = document.getElementById('expTo').value;
+  if (expCustomFrom && expCustomTo) renderExpenses();
 }
 function setExpCat(cat) {
   expCatFilter = cat;
@@ -622,7 +773,7 @@ function onExpSearch(q) {
 // ─── ADD / EDIT EXPENSE MODAL ─────────────────
 function openAddExpense() {
   editingId = null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = datestamp();
   showExpenseModal({ name: '', description: '', category: 'misc', price: '', quantity: 1, date: today });
 }
 
@@ -651,7 +802,9 @@ function showExpenseModal(e) {
       <textarea id="fDesc" class="form-control" placeholder="Optional note or detail">${esc(e.description || '')}</textarea>
     </div>
     <div class="form-group">
-      <label class="form-label">Category</label>
+      <label class="form-label">Category
+        <span id="autoCatBadge" class="auto-cat-badge" style="display:none">✦ Auto-detected</span>
+      </label>
       <select id="fCat" class="form-control">${catOptions}</select>
     </div>
     <div class="form-row">
@@ -670,7 +823,7 @@ function showExpenseModal(e) {
     </div>
     <div class="form-group">
       <label class="form-label">Date of Purchase <span>*</span></label>
-      <input id="fDate" class="form-control" type="date" value="${e.date || new Date().toISOString().slice(0, 10)}" max="${new Date().toISOString().slice(0, 10)}"/>
+      <input id="fDate" class="form-control" type="date" value="${e.date || datestamp()}" max="${datestamp()}"/>
     </div>
     <div style="display:flex;gap:10px;margin-top:4px">
       <button class="btn btn-secondary btn-block" onclick="closeModal()">Cancel</button>
@@ -681,6 +834,32 @@ function showExpenseModal(e) {
   `;
   openModal(html);
   updateFormTotal();
+
+  // ── Auto-category detection (new expenses only) ──────────
+  if (!editingId) {
+    let userChangedCat = false;
+    const fCat  = document.getElementById('fCat');
+    const fName = document.getElementById('fName');
+    const badge = document.getElementById('autoCatBadge');
+
+    // If user manually picks a category, lock it and hide badge
+    fCat.addEventListener('change', () => {
+      userChangedCat = true;
+      if (badge) badge.style.display = 'none';
+    });
+
+    // Detect on every keystroke in name field
+    fName.addEventListener('input', () => {
+      if (userChangedCat) return;
+      const detected = detectCategory(fName.value);
+      if (detected) {
+        fCat.value = detected;
+        if (badge) badge.style.display = 'inline-flex';
+      } else {
+        if (badge) badge.style.display = 'none';
+      }
+    });
+  }
 }
 
 function updateFormTotal() {
@@ -1024,12 +1203,20 @@ function fmtDateFull(iso) {
   const d = new Date(iso + 'T00:00:00');
   return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
-function datestamp() { return new Date().toISOString().slice(0, 10); }
+function datestamp() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;   // local YYYY-MM-DD, not UTC
+}
 function triggerDownload(blob, filename) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename;
+  document.body.appendChild(a);  // Required for Firefox to trigger download
   a.click();
+  document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 

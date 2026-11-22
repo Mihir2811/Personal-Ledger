@@ -61,31 +61,36 @@
 }
 
 [data-theme="dark"] {
-  --bg:           #0f172a;
-  --surface:      #1e293b;
-  --surface2:     #172032;
-  --border:       #334155;
-  --border2:      #475569;
+  /* ── Absolute black base ── */
+  --bg:           #000000;
+  --surface:      #111111;
+  --surface2:     #0a0a0a;
+  --border:       #1e1e1e;
+  --border2:      #2d2d2d;
 
-  --text:         #f1f5f9;
-  --text2:        #94a3b8;
-  --text3:        #64748b;
+  /* ── Text — high contrast on pure black ── */
+  --text:         #f0f4f8;
+  --text2:        #8899aa;
+  --text3:        #445566;
 
+  /* ── Accent ── */
   --accent:       #3b82f6;
-  --accent-light: #172554;
+  --accent-light: #0a1628;
   --accent-dark:  #60a5fa;
 
-  --green-light:  #052e16;
-  --red-light:    #1a0505;
-  --amber-light:  #1c1100;
-  --purple-light: #1e1040;
-  --rose-light:   #1a0510;
-  --teal-light:   #021e1a;
-  --orange-light: #1a0a00;
+  /* ── Colour tints — deep enough to work on #000 ── */
+  --green-light:  #021008;
+  --red-light:    #0f0202;
+  --amber-light:  #0f0900;
+  --purple-light: #0d0620;
+  --rose-light:   #0f0208;
+  --teal-light:   #010c0b;
+  --orange-light: #0f0500;
 
-  --shadow-sm:    0 1px 3px rgba(0,0,0,.3);
-  --shadow:       0 4px 12px rgba(0,0,0,.4);
-  --shadow-lg:    0 8px 24px rgba(0,0,0,.5);
+  /* ── Deeper shadows ── */
+  --shadow-sm:    0 1px 3px rgba(0,0,0,.6);
+  --shadow:       0 4px 12px rgba(0,0,0,.8);
+  --shadow-lg:    0 8px 24px rgba(0,0,0,.95);
 }
 
 /* ─── RESET ──────────────────────────────── */
@@ -923,5 +928,223 @@ select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
 /* ─── FOCUS RING ─────────────────────────── */
 :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
 
+/* ─── AUTO-CATEGORY BADGE ───────────────── */
+.auto-cat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .3px;
+  color: var(--accent);
+  background: var(--accent-light);
+  border: 1px solid var(--accent);
+  border-radius: 20px;
+  padding: 2px 8px;
+  margin-left: 8px;
+  vertical-align: middle;
+  animation: badgePop .18s ease;
+}
+@keyframes badgePop {
+  from { opacity: 0; transform: scale(.8); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
 /* ─── PRINT HIDE ─────────────────────────── */
 @media print { .top-nav, .sidebar, .bottom-nav, .toast { display: none !important; } }
+
+/* ─── ABSOLUTE DARK MODE ELEMENT OVERRIDES ─ */
+
+/* Top bar / sidebar / bottom nav — give them a hair of lift above #000 */
+[data-theme="dark"] .top-nav,
+[data-theme="dark"] .sidebar,
+[data-theme="dark"] .bottom-nav {
+  background: #0d0d0d;
+  border-color: #1a1a1a;
+}
+
+/* Cards and surfaces — #111 sits clearly above the #000 page */
+[data-theme="dark"] .summary-card,
+[data-theme="dark"] .chart-card,
+[data-theme="dark"] .settings-section,
+[data-theme="dark"] .expense-item,
+[data-theme="dark"] .custom-date-row,
+[data-theme="dark"] .qa-card {
+  background: #111111;
+  border-color: #1e1e1e;
+}
+
+/* Hover border brightening on cards */
+[data-theme="dark"] .expense-item:hover,
+[data-theme="dark"] .qa-card:hover {
+  border-color: #2d2d2d;
+  box-shadow: 0 4px 16px rgba(0,0,0,.9);
+}
+
+/* Modal — slightly elevated surface above page */
+[data-theme="dark"] .modal {
+  background: #161616;
+  border: 1px solid #252525;
+}
+
+/* Modal close button — needs lift above modal surface */
+[data-theme="dark"] .modal-close {
+  background: #202020;
+  border-color: #2d2d2d;
+  color: #8899aa;
+}
+[data-theme="dark"] .modal-close:hover {
+  background: #2a2a2a;
+  color: #f0f4f8;
+}
+
+/* Modal overlay — denser on pure black screens */
+[data-theme="dark"] .modal-overlay {
+  background: rgba(0,0,0,.80);
+}
+
+/* Confirm dialog */
+[data-theme="dark"] .confirm-dialog {
+  background: #161616;
+  border: 1px solid #252525;
+}
+
+/* Form inputs — dark well inside the card surface */
+[data-theme="dark"] .form-control {
+  background: #0a0a0a;
+  border-color: #252525;
+  color: #f0f4f8;
+}
+[data-theme="dark"] .form-control:focus {
+  background: #0d0d0d;
+  border-color: var(--accent);
+}
+
+/* Custom date range inputs */
+[data-theme="dark"] .custom-date-row input[type="date"] {
+  background: #0a0a0a;
+  border-color: #252525;
+  color: #f0f4f8;
+  color-scheme: dark;        /* native date picker uses dark chrome */
+}
+[data-theme="dark"] .custom-date-row input[type="date"]:focus {
+  border-color: var(--accent);
+}
+
+/* Search box */
+[data-theme="dark"] .search-box {
+  background: #111111;
+  border-color: #1e1e1e;
+}
+[data-theme="dark"] .search-box:focus-within {
+  border-color: var(--accent);
+}
+[data-theme="dark"] .search-box input {
+  color: #f0f4f8;
+}
+
+/* Filter chips — resting state on pure black */
+[data-theme="dark"] .filter-chip {
+  background: #111111;
+  border-color: #252525;
+  color: #8899aa;
+}
+[data-theme="dark"] .filter-chip:hover:not(.active) {
+  background: #1a1a1a;
+  border-color: #333333;
+  color: #f0f4f8;
+}
+
+/* Top spending rows — use surface instead of bg so they're visible */
+[data-theme="dark"] .ts-item {
+  background: #181818;
+  border: 1px solid #222222;
+}
+[data-theme="dark"] .ts-rank {
+  background: #222222;
+  color: #8899aa;
+}
+
+/* Ledger date divider pill — needs lift above #000 page */
+[data-theme="dark"] .ledger-date-divider .ldd-date {
+  background: #161616;
+  border-color: #252525;
+  color: #556677;
+}
+[data-theme="dark"] .ledger-date-divider .ldd-line {
+  background: #1a1a1a;
+}
+
+/* Breakdown bar track */
+[data-theme="dark"] .breakdown-bar {
+  background: #1e1e1e;
+}
+
+/* Secondary button on black */
+[data-theme="dark"] .btn-secondary {
+  background: #161616;
+  border-color: #282828;
+  color: #d0dae5;
+}
+[data-theme="dark"] .btn-secondary:hover {
+  background: #202020;
+  border-color: #333333;
+}
+
+/* Ghost button */
+[data-theme="dark"] .btn-ghost {
+  color: #8899aa;
+}
+[data-theme="dark"] .btn-ghost:hover {
+  background: #1a1a1a;
+  color: #f0f4f8;
+}
+
+/* Sidebar hover / active items */
+[data-theme="dark"] .s-item:hover:not(.active) {
+  background: #1a1a1a;
+  color: #f0f4f8;
+}
+[data-theme="dark"] .s-item.active {
+  background: #0a1628;
+  color: var(--accent);
+  border-left-color: var(--accent);
+}
+
+/* Scrollbar on pure black */
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #2d2d2d;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: #3d3d3d;
+}
+
+/* Theme selector buttons in Settings */
+[data-theme="dark"] .theme-option {
+  background: #111111;
+  border-color: #252525;
+  color: #8899aa;
+}
+[data-theme="dark"] .theme-option.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #0a1628;
+}
+
+/* Toast — white text on pure black pill */
+[data-theme="dark"] .toast {
+  background: #f0f4f8;
+  color: #000000;
+}
+
+/* Currency option buttons */
+[data-theme="dark"] .currency-option {
+  background: #111111;
+  border-color: #252525;
+  color: #8899aa;
+}
+[data-theme="dark"] .currency-option.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #0a1628;
+}
