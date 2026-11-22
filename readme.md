@@ -1,5 +1,3 @@
----
-
 # Personal Ledger
 
 Personal Ledger is a simple expense tracking app that helps you manage your daily spending. It provides useful insights through charts, summaries, and an easy-to-use interface.
@@ -16,7 +14,7 @@ Personal Ledger is a simple expense tracking app that helps you manage your dail
 
 ### Expenses
 - Add, edit, and delete expenses.
-- **Smart auto-category detection** — as you type an expense name, the category is automatically suggested based on 110+ built-in keywords (e.g. typing "Milk" sets Groceries, "Opus card" sets Transport, "Rent" sets Utilities & Bills). You can always override it manually, and once you do, auto-detection stops interfering.
+- **Smart auto-category detection** — as you type an expense name, the category is automatically suggested based on 110+ built-in keywords (e.g. typing "Milk" sets Groceries, "Opus card" sets Transit).
 - Default filter is set to **This Month** so you always land on current spending.
 - Search and filter expenses by date or category.
 - Expenses are grouped by date in a clean ledger-style layout.
