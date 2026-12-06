@@ -151,6 +151,10 @@ const AUTO_CATEGORY_RULES = [
   ]},
 ];
 
+const AUTO_CATEGORY_WORDS = new Set(AUTO_CATEGORY_RULES.flatMap(rule =>
+  rule.keys.flatMap(keyword => keyword.toLowerCase().match(/[a-z]+/g) || [])
+));
+
 function detectCategory(name) {
   const lower = name.toLowerCase().trim();
   if (!lower) return null;
@@ -232,6 +236,11 @@ let expSearchQ = '';
 let expCatFilter = 'all';
 let editingId = null;
 let activeCharts = {};
+let receiptItems = [];
+let receiptImageUrl = '';
+let receiptCameraStream = null;
+let receiptOcrBusy = false;
+let tesseractScriptPromise = null;
 
 // ─── INIT ─────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
@@ -260,6 +269,7 @@ function bindGlobal() {
 
 // ─── NAVIGATION ───────────────────────────────
 function showPage(page) {
+  if (page !== 'scan2add') stopReceiptCamera();
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
   document.querySelectorAll('.nav-item, .s-item').forEach(n => {
@@ -271,6 +281,378 @@ function showPage(page) {
   if (page === 'expenses') renderExpenses();
   if (page === 'settings') renderSettings();
   window.scrollTo(0, 0);
+}
+
+// ─── SCAN2ADD (BETA) ─────────────────────────
+async function startReceiptCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setReceiptStatus('This browser cannot access the camera. Choose a receipt picture instead.');
+    return;
+  }
+  try {
+    receiptCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    const video = document.getElementById('receiptCamera');
+    video.srcObject = receiptCameraStream;
+    video.style.display = 'block';
+    document.getElementById('receiptCameraPlaceholder').style.display = 'none';
+    document.getElementById('receiptImagePreview').style.display = 'none';
+    document.getElementById('receiptStartCamera').style.display = 'none';
+    document.getElementById('receiptCapture').style.display = 'inline-flex';
+    document.getElementById('receiptStopCamera').style.display = 'inline-flex';
+    setReceiptStatus('Camera ready. Keep the receipt flat and make sure the text is in focus.');
+  } catch (error) {
+    console.error('Unable to open receipt camera:', error);
+    setReceiptStatus('Camera could not be opened. Check browser permission or choose a picture instead.');
+  }
+}
+
+function stopReceiptCamera() {
+  if (receiptCameraStream) {
+    receiptCameraStream.getTracks().forEach(track => track.stop());
+    receiptCameraStream = null;
+  }
+  const video = document.getElementById('receiptCamera');
+  if (video) {
+    video.srcObject = null;
+    video.style.display = 'none';
+  }
+  const capture = document.getElementById('receiptCapture');
+  const cancel = document.getElementById('receiptStopCamera');
+  const start = document.getElementById('receiptStartCamera');
+  if (capture) capture.style.display = 'none';
+  if (cancel) cancel.style.display = 'none';
+  if (start) start.style.display = 'inline-flex';
+  const placeholder = document.getElementById('receiptCameraPlaceholder');
+  const image = document.getElementById('receiptImagePreview');
+  if (placeholder && (!image || image.style.display === 'none')) placeholder.style.display = 'flex';
+}
+
+function captureReceipt() {
+  const video = document.getElementById('receiptCamera');
+  if (!video.videoWidth || !video.videoHeight) {
+    setReceiptStatus('The camera is not ready yet. Please wait a moment and try again.');
+    return;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  canvas.toBlob(blob => {
+    if (!blob) {
+      setReceiptStatus('Could not capture the receipt. Please try again.');
+      return;
+    }
+    stopReceiptCamera();
+    processReceiptImage(blob);
+  }, 'image/jpeg', 0.92);
+}
+
+function onReceiptFileSelected(file) {
+  if (file) processReceiptImage(file);
+  document.getElementById('receiptFile').value = '';
+}
+
+async function loadTesseract() {
+  if (window.Tesseract) return window.Tesseract;
+  if (!tesseractScriptPromise) {
+    tesseractScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('OCR library did not initialize'));
+      script.onerror = () => {
+        tesseractScriptPromise = null;
+        reject(new Error('Could not load the OCR library'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return tesseractScriptPromise;
+}
+
+async function processReceiptImage(image) {
+  if (receiptOcrBusy) return;
+  receiptOcrBusy = true;
+  stopReceiptCamera();
+  if (receiptImageUrl) URL.revokeObjectURL(receiptImageUrl);
+  receiptImageUrl = URL.createObjectURL(image);
+  const preview = document.getElementById('receiptImagePreview');
+  preview.src = receiptImageUrl;
+  preview.style.display = 'block';
+  document.getElementById('receiptCameraPlaceholder').style.display = 'none';
+  document.getElementById('receiptReview').style.display = 'none';
+  setReceiptStatus('Loading browser-based text recognition…');
+  try {
+    const tesseract = await loadTesseract();
+    const result = await tesseract.recognize(image, 'eng', {
+      tessedit_pageseg_mode: 6,
+      preserve_interword_spaces: '1',
+      logger: message => {
+        if (message.status === 'recognizing text' && Number.isFinite(message.progress)) {
+          setReceiptStatus(`Reading receipt… ${Math.round(message.progress * 100)}%`);
+        }
+      }
+    });
+    const text = result.data.text || '';
+    document.getElementById('receiptOcrText').textContent = text || 'No text was recognized.';
+    document.getElementById('receiptOcrOutput').style.display = 'block';
+    receiptItems = parseReceiptItems(text);
+    if (!receiptItems.length) {
+      setReceiptStatus(text.trim()
+        ? 'Receipt text was read, but no purchase lines matched. Check the recognized text below; unsupported products can be added manually.'
+        : 'No text was recognized. Try a closer, well-lit picture with the receipt filling the frame.');
+      return;
+    }
+    document.getElementById('receiptPurchaseDate').value = extractReceiptDate(text) || datestamp();
+    document.getElementById('receiptPurchaseDate').max = datestamp();
+    renderReceiptItems();
+    document.getElementById('receiptReview').style.display = 'block';
+    setReceiptStatus(`${receiptItems.length} possible purchase item${receiptItems.length === 1 ? '' : 's'} found. Review before adding.`);
+  } catch (error) {
+    console.error('Receipt text recognition failed:', error);
+    setReceiptStatus('Could not read this receipt. Check your connection and try again with a clearer image.');
+  } finally {
+    receiptOcrBusy = false;
+  }
+}
+
+function setReceiptStatus(message) {
+  const status = document.getElementById('receiptStatus');
+  if (status) status.textContent = message;
+}
+
+function parseReceiptItems(text) {
+  const ignoredLine = /^(?:subtotal|sub[\s-]?total|grand[\s-]?total|total|amount\s+due|balance|change(?:\s+due)?|cash(?:\s+back)?|visa|mastercard|debit|credit|payment|tender|tax|gst|hst|pst|discount|coupon|savings|loyalty|receipt|invoice|date|time|transaction|authorization|thank|store|cashier|terminal|card|interac|approved|reference|rounding|items?\s*#?)(?:\b|$)/i;
+  const merchantLine = /^(walmart|costco|metro|iga|provigo|maxi|loblaws|sobeys|whole foods|no frills|food basics)(?:\b|$)/i;
+  const found = [];
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.replace(/\s+/g, ' ').trim();
+    const match = line.match(/^(.*?)\s+(?:(?:CA|C|US)\$\s*|[$₹€£]\s*)?((?:[0-9OQILSBZ|]{1,3}(?:[,. ][0-9OQILSBZ|]{3})+|[0-9OQILSBZ|]+)(?:[.,][0-9OQILSBZ|]{1,2})?)\s*(?:[A-Z]{1,3}|[*#])?$/i);
+    if (!match) continue;
+    let name = match[1].replace(/^[\s*#.-]+|[\s*#.-]+$/g, '').trim();
+    if (!name || ignoredLine.test(name) || merchantLine.test(name)) continue;
+    name = name.replace(/^\d{5,}\s+/, '');
+    let quantity = 1;
+    const quantityMatch = name.match(/^(\d{1,3})\s*[xX×]\s*(.+)$/);
+    if (quantityMatch) {
+      quantity = parseInt(quantityMatch[1], 10);
+      name = quantityMatch[2].trim();
+    }
+    if ((name.match(/[a-z]/gi) || []).length < 2) continue;
+    name = correctReceiptName(name);
+    const category = detectReceiptCategory(name) || 'misc';
+    const lineTotal = parseReceiptAmount(match[2]);
+    if (!Number.isFinite(lineTotal) || lineTotal <= 0 || !quantity) continue;
+    if (found.some(item => item.name.toLowerCase() === name.toLowerCase() && Math.abs(item.price * item.quantity - lineTotal) < 0.01)) continue;
+    found.push({ name, price: Math.round((lineTotal / quantity) * 100) / 100, quantity, category, include: true });
+  }
+  return found;
+}
+
+function normalizeReceiptWord(word) {
+  return word.toLowerCase()
+    .replace(/[0]/g, 'o')
+    .replace(/[15]/g, char => char === '1' ? 'i' : 's')
+    .replace(/[3]/g, 'e')
+    .replace(/[4]/g, 'a')
+    .replace(/[8]/g, 'b')
+    .replace(/\|/g, 'i');
+}
+
+function correctReceiptName(name) {
+  return name.replace(/[a-z0-9]+/gi, original => {
+    const word = normalizeReceiptWord(original);
+    if (word.length < 4 || !/[a-z]/.test(word)) return original;
+    if (AUTO_CATEGORY_WORDS.has(word) && word !== original.toLowerCase()) {
+      if (original === original.toUpperCase()) return word.toUpperCase();
+      if (original[0] === original[0].toUpperCase()) return word[0].toUpperCase() + word.slice(1);
+      return word;
+    }
+    const matches = new Set();
+    AUTO_CATEGORY_WORDS.forEach(candidate => {
+      if (candidate.length >= 4 && candidate !== word && receiptWordsClose(word, candidate)) matches.add(candidate);
+    });
+    if (matches.size !== 1) return original;
+    const corrected = [...matches][0];
+    if (original === original.toUpperCase()) return corrected.toUpperCase();
+    if (original[0] === original[0].toUpperCase()) return corrected[0].toUpperCase() + corrected.slice(1);
+    return corrected;
+  });
+}
+
+function detectReceiptCategory(name) {
+  const normalized = normalizeReceiptWord(name);
+  const exact = detectCategory(normalized);
+  if (exact) return exact;
+  const words = normalized.match(/[a-z]+/g) || [];
+  for (const rule of AUTO_CATEGORY_RULES) {
+    for (const keyword of rule.keys) {
+      const keywordWords = keyword.toLowerCase().match(/[a-z]+/g) || [];
+      if (!keywordWords.length || keywordWords.some(word => word.length < 4)) continue;
+      for (let start = 0; start <= words.length - keywordWords.length; start++) {
+        if (keywordWords.every((word, offset) => receiptWordsClose(words[start + offset], word))) return rule.cat;
+      }
+    }
+  }
+  return null;
+}
+
+function receiptWordsClose(first, second) {
+  if (first === second) return true;
+  if (Math.abs(first.length - second.length) > 1 || Math.min(first.length, second.length) < 4) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < first.length && j < second.length) {
+    if (first[i] === second[j]) {
+      i++;
+      j++;
+    } else {
+      edits++;
+      if (edits > 1) return false;
+      if (first.length > second.length) i++;
+      else if (second.length > first.length) j++;
+      else { i++; j++; }
+    }
+  }
+  if (i < first.length || j < second.length) edits++;
+  return edits <= 1;
+}
+
+function parseReceiptAmount(rawAmount) {
+  let amount = rawAmount
+    .replace(/[oOQ]/g, '0')
+    .replace(/[Il|]/g, '1')
+    .replace(/[sS]/g, '5')
+    .replace(/[bB]/g, '8')
+    .replace(/[zZ]/g, '2')
+    .replace(/\s/g, '');
+  const lastComma = amount.lastIndexOf(',');
+  const lastDot = amount.lastIndexOf('.');
+  if (lastComma >= 0 && lastDot >= 0) {
+    amount = lastComma > lastDot ? amount.replace(/\./g, '').replace(',', '.') : amount.replace(/,/g, '');
+  } else if (lastComma >= 0) {
+    amount = amount.length - lastComma <= 3 ? amount.replace(',', '.') : amount.replace(/,/g, '');
+  } else if ((amount.match(/\./g) || []).length > 1) {
+    const decimalPart = amount.slice(lastDot + 1);
+    amount = decimalPart.length <= 2 ? amount.slice(0, lastDot).replace(/\./g, '') + '.' + decimalPart : amount.replace(/\./g, '');
+  } else if (lastDot >= 0 && amount.length - lastDot - 1 === 3) {
+    amount = amount.replace('.', '');
+  }
+  return Number(amount);
+}
+
+function extractReceiptDate(text) {
+  const isoMatch = text.match(/\b(20\d{2})[./-](\d{1,2})[./-](\d{1,2})\b/);
+  if (isoMatch) {
+    const date = formatReceiptDate(+isoMatch[1], +isoMatch[2], +isoMatch[3]);
+    if (date) return date;
+  }
+  const dateMatch = text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b/);
+  if (!dateMatch) return '';
+  let first = +dateMatch[1];
+  let second = +dateMatch[2];
+  let year = +dateMatch[3];
+  if (year < 100) year += year >= 70 ? 1900 : 2000;
+  let day = first;
+  let month = second;
+  if (first > 12 && second <= 12) {
+    day = first;
+    month = second;
+  } else if (second > 12 && first <= 12) {
+    day = second;
+    month = first;
+  }
+  return formatReceiptDate(year, month, day) || '';
+}
+
+function formatReceiptDate(year, month, day) {
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return '';
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function renderReceiptItems() {
+  const container = document.getElementById('receiptItems');
+  const categories = CATEGORIES.map(category =>
+    `<option value="${category.id}">${esc(category.label)}</option>`
+  ).join('');
+  container.innerHTML = receiptItems.map((item, index) => `
+    <article class="receipt-item">
+      <label class="receipt-item-select" aria-label="Include ${esc(item.name)}">
+        <input type="checkbox" ${item.include ? 'checked' : ''} onchange="updateReceiptItem(${index}, 'include', this.checked)"/>
+      </label>
+      <div class="receipt-item-fields">
+        <label class="receipt-field">
+          <span>Item</span>
+          <input class="form-control" value="${esc(item.name)}" oninput="updateReceiptItem(${index}, 'name', this.value)"/>
+        </label>
+        <label class="receipt-field">
+          <span>Category</span>
+          <select class="form-control" onchange="updateReceiptItem(${index}, 'category', this.value)">${categories}</select>
+        </label>
+        <label class="receipt-field">
+          <span>Unit price (${currencySymbol()})</span>
+          <input class="form-control" type="number" min="0" step="0.01" value="${item.price.toFixed(2)}" oninput="updateReceiptItem(${index}, 'price', this.value)"/>
+        </label>
+        <label class="receipt-field">
+          <span>Quantity</span>
+          <input class="form-control" type="number" min="1" step="1" value="${item.quantity}" oninput="updateReceiptItem(${index}, 'quantity', this.value)"/>
+        </label>
+      </div>
+    </article>
+  `).join('');
+  container.querySelectorAll('.receipt-item').forEach((row, index) => {
+    row.querySelector('select').value = receiptItems[index].category;
+  });
+}
+
+function updateReceiptItem(index, field, value) {
+  const item = receiptItems[index];
+  if (!item) return;
+  if (field === 'price') item.price = parseFloat(value);
+  else if (field === 'quantity') item.quantity = parseInt(value, 10);
+  else item[field] = value;
+}
+
+function addReceiptItems() {
+  const date = document.getElementById('receiptPurchaseDate').value;
+  const selected = receiptItems.filter(item => item.include);
+  if (!selected.length) { toast('Select at least one receipt item'); return; }
+  if (!date) { toast('Select the purchase date'); return; }
+  if (selected.some(item => !item.name.trim() || !Number.isFinite(item.price) || item.price <= 0 || !Number.isInteger(item.quantity) || item.quantity < 1)) {
+    toast('Check each selected item name, price, and quantity');
+    return;
+  }
+  DB.expenses.push(...selected.map(item => ({
+    id: genId(),
+    name: item.name.trim(),
+    description: 'Added from receipt scan',
+    category: item.category,
+    price: item.price,
+    quantity: item.quantity,
+    date
+  })));
+  saveDB();
+  renderExpenses();
+  renderDashboard();
+  resetReceiptScan();
+  toast(`${selected.length} receipt item${selected.length === 1 ? '' : 's'} added`);
+}
+
+function resetReceiptScan() {
+  stopReceiptCamera();
+  receiptItems = [];
+  if (receiptImageUrl) URL.revokeObjectURL(receiptImageUrl);
+  receiptImageUrl = '';
+  const preview = document.getElementById('receiptImagePreview');
+  preview.removeAttribute('src');
+  preview.style.display = 'none';
+  document.getElementById('receiptOcrOutput').style.display = 'none';
+  document.getElementById('receiptOcrText').textContent = '';
+  document.getElementById('receiptCameraPlaceholder').style.display = 'flex';
+  document.getElementById('receiptReview').style.display = 'none';
+  document.getElementById('receiptPurchaseDate').value = '';
+  setReceiptStatus('Camera access requires permission and a secure connection (HTTPS or localhost).');
 }
 
 // ─── THEME ────────────────────────────────────

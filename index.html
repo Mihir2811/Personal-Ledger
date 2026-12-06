@@ -56,6 +56,13 @@
     </svg>
     Expenses
   </button>
+  <button class="s-item" data-page="scan2add" onclick="showPage('scan2add')">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h3l2-3h6l2 3h3a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z"/>
+      <circle cx="12" cy="13" r="3"/>
+    </svg>
+    Scan2Add <span class="beta-badge">BETA</span>
+  </button>
   <button class="s-item" data-page="settings" onclick="showPage('settings')">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="3"/>
@@ -107,6 +114,13 @@
       <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
     </svg>
     Settings
+  </button>
+  <button class="nav-item" data-page="scan2add" onclick="showPage('scan2add')">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h3l2-3h6l2 3h3a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z"/>
+      <circle cx="12" cy="13" r="3"/>
+    </svg>
+    Scan2Add
   </button>
 </nav>
 
@@ -282,6 +296,71 @@
     <div id="expenseList"></div>
 
   </div><!-- /expenses -->
+
+  <!-- ── SCAN2ADD (BETA) ─────────────────── -->
+  <div class="page" id="page-scan2add">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Scan2Add <span class="beta-badge">BETA</span></h1>
+        <p>Scan a receipt, review the detected purchases, then add them to your ledger.</p>
+      </div>
+    </div>
+
+    <div class="receipt-scan-card">
+      <div class="receipt-scan-copy">
+        <h2>Capture your receipt</h2>
+        <p>Position the receipt so its text is clear. OCR runs in your browser; the image is not uploaded. The OCR engine loads on first use.</p>
+      </div>
+      <div class="receipt-camera-frame">
+        <video id="receiptCamera" autoplay playsinline aria-label="Live receipt camera preview" style="display:none"></video>
+        <img id="receiptImagePreview" alt="Receipt preview" style="display:none"/>
+        <div id="receiptCameraPlaceholder" class="receipt-camera-placeholder">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h3l2-3h6l2 3h3a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z"/>
+            <circle cx="12" cy="13" r="3"/>
+          </svg>
+          <span>Your receipt preview will appear here</span>
+        </div>
+      </div>
+      <div class="receipt-camera-actions">
+        <button id="receiptStartCamera" class="btn btn-primary" onclick="startReceiptCamera()">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h3l2-3h6l2 3h3a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z"/><circle cx="12" cy="13" r="3"/>
+          </svg>
+          Open camera
+        </button>
+        <button id="receiptCapture" class="btn btn-secondary" onclick="captureReceipt()" style="display:none">Take picture</button>
+        <button id="receiptStopCamera" class="btn btn-secondary" onclick="stopReceiptCamera()" style="display:none">Cancel camera</button>
+        <label class="btn btn-secondary receipt-file-label" for="receiptFile">
+          Choose a picture
+          <input id="receiptFile" type="file" accept="image/*" capture="environment" onchange="onReceiptFileSelected(this.files[0])"/>
+        </label>
+      </div>
+      <p class="receipt-status" id="receiptStatus" role="status" aria-live="polite">Camera access requires permission and a secure connection (HTTPS or localhost).</p>
+      <details class="receipt-ocr-output" id="receiptOcrOutput" style="display:none">
+        <summary>Show text read from receipt</summary>
+        <pre id="receiptOcrText"></pre>
+      </details>
+    </div>
+
+    <section class="receipt-review" id="receiptReview" style="display:none">
+      <div class="receipt-review-header">
+        <div>
+          <h2>Review detected items</h2>
+          <p>Uncheck anything that isn't a purchase. You can edit each item before saving.</p>
+        </div>
+        <div class="receipt-date-field">
+          <label class="form-label" for="receiptPurchaseDate">Purchase date</label>
+          <input id="receiptPurchaseDate" class="form-control" type="date"/>
+        </div>
+      </div>
+      <div id="receiptItems" class="receipt-items"></div>
+      <div class="receipt-review-actions">
+        <button class="btn btn-secondary" onclick="resetReceiptScan()">Scan another receipt</button>
+        <button class="btn btn-primary" onclick="addReceiptItems()">Add selected items</button>
+      </div>
+    </section>
+  </div><!-- /scan2add -->
 
 
   <!-- ── SETTINGS ───────────────────────── -->
